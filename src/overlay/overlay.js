@@ -20,6 +20,8 @@ let height = 0;
 let dpr = 1;
 let lastTime = 0;
 let frameHandle = null;
+let snowflakeSprite = null;
+let snowflakeSpriteKey = '';
 
 const random = (min, max) => min + Math.random() * (max - min);
 const rgb = () => colors[config.theme] || colors.midnight;
@@ -28,7 +30,8 @@ function resize() {
   const rect = canvas.getBoundingClientRect();
   width = Math.max(1, rect.width);
   height = Math.max(1, rect.height);
-  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  // A capped backing scale keeps 4K / high-DPI monitors responsive.
+  dpr = Math.min(window.devicePixelRatio || 1, 1.25);
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -41,9 +44,10 @@ function buildParticles() {
     particles = [];
     return;
   }
+  // Snowflake sprites are more detailed than dots, so keep a calm particle budget.
   const count = mode === 'glow'
-    ? Math.round(8 + config.density * 0.32)
-    : Math.round(8 + config.density * 1.28);
+    ? Math.round(7 + config.density * 0.28)
+    : Math.round(7 + config.density * 0.92);
   particles = [];
 
   for (let i = 0; i < count; i += 1) {
@@ -59,7 +63,7 @@ function buildParticles() {
       x: random(0, width),
       y: random(-height, height),
       size,
-      speed: rain ? random(220, 470) : snow ? random(16, 43) : random(5, 15),
+      speed: rain ? random(220, 470) : snow ? random(23, 54) : random(5, 15),
       drift: random(-0.3, 0.3),
       length: rain ? random(9, 22) : 0,
       alpha: snow ? random(0.34, 0.82) : random(0.18, 0.62),
@@ -121,55 +125,86 @@ function drawReflections(time) {
   ctx.restore();
 }
 
-function drawSnowflake(particle, r, g, b) {
-  const radius = particle.size;
-  const alpha = particle.alpha;
+function rebuildSnowflakeSprite() {
+  const [r, g, b] = rgb();
+  const key = [
+    config.theme,
+    config.showGlow ? 1 : 0,
+    config.showGlow ? config.glow : 0
+  ].join(':');
+  if (key === snowflakeSpriteKey && snowflakeSprite) return;
+
+  // Pre-render the crystal once. Animation frames only rotate and blit this bitmap.
+  const sprite = document.createElement('canvas');
+  sprite.width = 128;
+  sprite.height = 128;
+  const flake = sprite.getContext('2d');
+  const center = 64;
+  const radius = 44;
+
+  flake.translate(center, center);
+  flake.lineWidth = 2.65;
+  flake.lineCap = 'round';
+  flake.lineJoin = 'round';
+  flake.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',0.96)';
+  flake.fillStyle = 'rgba(' + Math.min(255, r + 34) + ',' + Math.min(255, g + 34) + ',' + Math.min(255, b + 34) + ',1)';
+
+  if (config.showGlow && config.glow > 0) {
+    flake.shadowBlur = 7 + config.glow * 0.12;
+    flake.shadowColor = 'rgba(' + r + ',' + g + ',' + b + ',0.68)';
+  }
+
+  for (let arm = 0; arm < 6; arm += 1) {
+    flake.save();
+    flake.rotate(arm * Math.PI / 3);
+
+    flake.beginPath();
+    flake.moveTo(0, 0);
+    flake.lineTo(0, -radius);
+    flake.stroke();
+
+    for (const branch of [{ at: 0.46, length: 0.25 }, { at: 0.70, length: 0.19 }]) {
+      const y = -radius * branch.at;
+      const len = radius * branch.length;
+      flake.beginPath();
+      flake.moveTo(0, y);
+      flake.lineTo(-len, y - len * 0.82);
+      flake.moveTo(0, y);
+      flake.lineTo(len, y - len * 0.82);
+      flake.stroke();
+    }
+
+    flake.beginPath();
+    flake.moveTo(0, -radius * 0.78);
+    flake.lineTo(-radius * 0.15, -radius);
+    flake.moveTo(0, -radius * 0.78);
+    flake.lineTo(radius * 0.15, -radius);
+    flake.stroke();
+    flake.restore();
+  }
+
+  flake.beginPath();
+  flake.arc(0, 0, 3.2, 0, Math.PI * 2);
+  flake.fill();
+
+  snowflakeSprite = sprite;
+  snowflakeSpriteKey = key;
+}
+
+function drawSnowflake(particle) {
+  if (!snowflakeSprite) rebuildSnowflakeSprite();
+  const drawSize = particle.size * 2.9;
   ctx.save();
   ctx.translate(particle.x, particle.y);
   ctx.rotate(particle.rotation);
-  ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
-  ctx.fillStyle = 'rgba(' + Math.min(255, r + 28) + ',' + Math.min(255, g + 28) + ',' + Math.min(255, b + 28) + ',' + Math.min(1, alpha + 0.12) + ')';
-  ctx.lineWidth = Math.max(0.72, radius * 0.13);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  // Six crystalline arms, with paired side branches and split tips.
-  for (let arm = 0; arm < 6; arm += 1) {
-    ctx.save();
-    ctx.rotate(arm * Math.PI / 3);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -radius);
-    ctx.stroke();
-
-    const branches = [
-      { at: 0.48, length: 0.25 },
-      { at: 0.72, length: 0.19 }
-    ];
-    for (const branch of branches) {
-      const y = -radius * branch.at;
-      const len = radius * branch.length;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(-len, y - len * 0.82);
-      ctx.moveTo(0, y);
-      ctx.lineTo(len, y - len * 0.82);
-      ctx.stroke();
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(0, -radius * 0.78);
-    ctx.lineTo(-radius * 0.15, -radius);
-    ctx.moveTo(0, -radius * 0.78);
-    ctx.lineTo(radius * 0.15, -radius);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // A tiny bright ice-crystal centre makes the sixfold shape read clearly.
-  ctx.beginPath();
-  ctx.arc(0, 0, Math.max(0.7, radius * 0.105), 0, Math.PI * 2);
-  ctx.fill();
+  ctx.globalAlpha = particle.alpha;
+  ctx.drawImage(
+    snowflakeSprite,
+    -drawSize / 2,
+    -drawSize / 2,
+    drawSize,
+    drawSize
+  );
   ctx.restore();
 }
 
@@ -206,13 +241,7 @@ function drawParticles(dt, time) {
       ctx.stroke();
       ctx.restore();
     } else if (particle.snow) {
-      ctx.save();
-      if (config.showGlow && config.glow > 0) {
-        ctx.shadowBlur = 3 + config.glow * 0.11 * particle.glow;
-        ctx.shadowColor = 'rgba(' + r + ',' + g + ',' + b + ',0.62)';
-      }
-      drawSnowflake(particle, r, g, b);
-      ctx.restore();
+      drawSnowflake(particle);
     } else {
       // Ambient Glow remains soft and round; only snow uses crystalline flakes.
       const radius = particle.size * 1.5;
@@ -232,7 +261,8 @@ function drawParticles(dt, time) {
 
 function render(time) {
   if (!lastTime) lastTime = time;
-  const dt = Math.min((time - lastTime) / 1000, 0.04);
+  // Keep movement time-based on slower machines without creating huge resume jumps.
+  const dt = Math.min((time - lastTime) / 1000, 0.08);
   lastTime = time;
   ctx.clearRect(0, 0, width, height);
 
@@ -248,9 +278,16 @@ function applySettings(next) {
   const previous = config;
   config = { ...defaults, ...(next || {}) };
   if (
+    previous.theme !== config.theme ||
+    previous.showGlow !== config.showGlow ||
+    previous.glow !== config.glow
+  ) {
+    snowflakeSpriteKey = '';
+    rebuildSnowflakeSprite();
+  }
+  if (
     previous.mode !== config.mode ||
     previous.density !== config.density ||
-    previous.theme !== config.theme ||
     previous.flakeSize !== config.flakeSize ||
     particles.length === 0
   ) {
@@ -260,5 +297,6 @@ function applySettings(next) {
 
 window.addEventListener('resize', resize);
 window.cozyOverlay.onSettings(applySettings);
+rebuildSnowflakeSprite();
 resize();
 frameHandle = window.requestAnimationFrame(render);
