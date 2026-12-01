@@ -49,18 +49,26 @@ function buildParticles() {
   for (let i = 0; i < count; i += 1) {
     let rain = mode === 'rain' || (mode === 'mix' && Math.random() < 0.52);
     if (mode === 'snow' || mode === 'glow') rain = false;
-    const size = rain ? random(0.7, 1.3) : random(1.0, 2.8) * (0.55 + config.flakeSize / 100);
+    const snow = mode === 'snow' || (mode === 'mix' && !rain);
+    const size = rain
+      ? random(0.7, 1.3)
+      : snow
+        ? random(2.2, 4.3) * (0.7 + config.flakeSize / 100 * 0.9)
+        : random(1.0, 2.8);
     particles.push({
       x: random(0, width),
       y: random(-height, height),
       size,
-      speed: rain ? random(220, 470) : random(16, 43),
+      speed: rain ? random(220, 470) : snow ? random(16, 43) : random(5, 15),
       drift: random(-0.3, 0.3),
       length: rain ? random(9, 22) : 0,
-      alpha: random(0.18, 0.62),
+      alpha: snow ? random(0.34, 0.82) : random(0.18, 0.62),
       phase: random(0, Math.PI * 2),
       wobble: random(0.2, 1.1),
       glow: random(0.5, 1),
+      rotation: random(0, Math.PI * 2),
+      spin: random(-0.28, 0.28),
+      snow,
       rain
     });
   }
@@ -113,6 +121,58 @@ function drawReflections(time) {
   ctx.restore();
 }
 
+function drawSnowflake(particle, r, g, b) {
+  const radius = particle.size;
+  const alpha = particle.alpha;
+  ctx.save();
+  ctx.translate(particle.x, particle.y);
+  ctx.rotate(particle.rotation);
+  ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  ctx.fillStyle = 'rgba(' + Math.min(255, r + 28) + ',' + Math.min(255, g + 28) + ',' + Math.min(255, b + 28) + ',' + Math.min(1, alpha + 0.12) + ')';
+  ctx.lineWidth = Math.max(0.72, radius * 0.13);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  // Six crystalline arms, with paired side branches and split tips.
+  for (let arm = 0; arm < 6; arm += 1) {
+    ctx.save();
+    ctx.rotate(arm * Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -radius);
+    ctx.stroke();
+
+    const branches = [
+      { at: 0.48, length: 0.25 },
+      { at: 0.72, length: 0.19 }
+    ];
+    for (const branch of branches) {
+      const y = -radius * branch.at;
+      const len = radius * branch.length;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(-len, y - len * 0.82);
+      ctx.moveTo(0, y);
+      ctx.lineTo(len, y - len * 0.82);
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(0, -radius * 0.78);
+    ctx.lineTo(-radius * 0.15, -radius);
+    ctx.moveTo(0, -radius * 0.78);
+    ctx.lineTo(radius * 0.15, -radius);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // A tiny bright ice-crystal centre makes the sixfold shape read clearly.
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(0.7, radius * 0.105), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawParticles(dt, time) {
   if (config.mode === 'off') return;
   const [r, g, b] = rgb();
@@ -121,11 +181,12 @@ function drawParticles(dt, time) {
       const speedScale = 0.2 + config.speed / 65;
       particle.y += particle.speed * speedScale * dt;
       particle.x += (config.wind / 100 * 18 + particle.drift * 28) * dt;
-      if (!particle.rain && config.wind > 0) {
+      if (particle.snow && config.wind > 0) {
         particle.x += Math.sin(time * 0.0006 + particle.phase) * particle.wobble * dt * 5;
       }
+      if (particle.snow) particle.rotation += particle.spin * dt;
     } else {
-      particle.y += (particle.rain ? 14 : 1.5) * dt;
+      particle.y += (particle.rain ? 14 : particle.snow ? 1.5 : 0.6) * dt;
     }
     if (particle.y > height + 28) {
       particle.y = -22;
@@ -134,13 +195,8 @@ function drawParticles(dt, time) {
     if (particle.x > width + 20) particle.x = -20;
     if (particle.x < -20) particle.x = width + 20;
 
-    ctx.save();
-    if (config.showGlow && config.glow > 0 && !particle.rain) {
-      ctx.shadowBlur = 3 + config.glow * 0.11 * particle.glow;
-      ctx.shadowColor = 'rgba(' + r + ',' + g + ',' + b + ',0.55)';
-    }
-
     if (particle.rain) {
+      ctx.save();
       ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (particle.alpha * 0.54) + ')';
       ctx.lineWidth = particle.size;
       ctx.lineCap = 'round';
@@ -148,15 +204,29 @@ function drawParticles(dt, time) {
       ctx.moveTo(particle.x, particle.y);
       ctx.lineTo(particle.x - 1.7, particle.y + particle.length);
       ctx.stroke();
+      ctx.restore();
+    } else if (particle.snow) {
+      ctx.save();
+      if (config.showGlow && config.glow > 0) {
+        ctx.shadowBlur = 3 + config.glow * 0.11 * particle.glow;
+        ctx.shadowColor = 'rgba(' + r + ',' + g + ',' + b + ',0.62)';
+      }
+      drawSnowflake(particle, r, g, b);
+      ctx.restore();
     } else {
-      const radius = particle.size * (config.mode === 'glow' ? 1.5 : 1);
-      const alpha = particle.alpha * (config.mode === 'glow' ? 0.82 : 1);
-      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+      // Ambient Glow remains soft and round; only snow uses crystalline flakes.
+      const radius = particle.size * 1.5;
+      ctx.save();
+      if (config.showGlow && config.glow > 0) {
+        ctx.shadowBlur = 5 + config.glow * 0.13;
+        ctx.shadowColor = 'rgba(' + r + ',' + g + ',' + b + ',0.55)';
+      }
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (particle.alpha * 0.82) + ')';
       ctx.beginPath();
       ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
-    ctx.restore();
   }
 }
 
