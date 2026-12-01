@@ -10,7 +10,12 @@ A calm Windows desktop overlay for soft snow, window rain, ambient glow and subt
 - Four color moods: Midnight Blue, Warm Candle, Frosted Silver and Misty Lavender.
 - Sliders for density, speed, flake size, wind, glow and reflection strength.
 - Reduced-motion option, Windows startup option and system-tray controls.
-- Separate overlay window on every connected monitor.
+- Separate overlay window on every connected monitor, with independent per-monitor profiles.
+- Depth-layered crystal snow, glass fog and droplet details for the window-rain mood.
+- Soft aurora curtains, twinkling stars and automatic local-time day/night ambience.
+- Animated live preview in the settings HUD.
+- Save and load named presets locally.
+- Optional FPS counter and a performance mode with fewer particles and a lower canvas scale.
 - Saves settings locally in your Windows user profile.
 - No screen recording, screenshots, telemetry or network access at runtime.
 
@@ -48,7 +53,7 @@ There is also a `BUILD_WINDOWS_INSTALLER.bat` helper.
 
 ## Notes
 
-- The reflection effect is an atmospheric, stylized light shimmer near the bottom of the display. It does not mirror or capture screen contents.
+- The reflection effect is an atmospheric, stylized light shimmer near the bottom of the display. Window moisture and droplets are decorative canvas effects; the app does not capture or modify desktop pixels. It does not mirror or capture screen contents.
 - The overlay intentionally ignores mouse input, so normal windows remain clickable.
 - Full-screen exclusive applications may suppress always-on-top overlays depending on the app and Windows graphics mode.
 - Windows startup is opt-in and can be changed on the System page.
