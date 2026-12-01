@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cozy Weather</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-icon">✧</div><div><b>cozy<span>weather</span></b><small>DESKTOP ATMOSPHERE</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav active" data-page="home"><span>⌂</span> Übersicht</button>
+      <button class="nav" data-page="weather"><span>❄</span> Wetter</button>
+      <button class="nav" data-page="look"><span>◌</span> Aussehen</button>
+      <button class="nav" data-page="system"><span>⚙</span> System</button>
+      <button class="nav" data-page="features"><span>✧</span> Atmosphäre Plus</button>
+      <div class="sidebar-bottom">
+        <div class="status-box"><i id="statusDot"></i><div><b id="statusText">Overlay aktiv</b><small>läuft im Hintergrund</small></div></div>
+        <div class="version">COZY WEATHER · 1.0.0</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb">Workspace <span>/</span> <b id="crumb">Übersicht</b></div>
+        <div class="win-actions"><button id="minimize" aria-label="Minimieren">−</button><button id="hide" aria-label="Schließen">×</button></div>
+      </header>
+
+      <section class="page active" id="page-home">
+        <div class="hero">
+          <div><div class="eyebrow">YOUR LITTLE DIGITAL HIDEAWAY</div><h1>Ein bisschen Ruhe<br><em>für deinen Desktop.</em></h1><p>Sanfte Wettereffekte, weiches Licht und eine entspannte Stimmung.</p></div>
+          <div class="hero-orb"><div class="moon"></div><i class="star one">✦</i><i class="star two">✧</i><i class="star three">·</i></div>
+        </div>
+
+        <div class="preview-card">
+          <div class="preview-bar"><span><i class="live"></i> LIVE DESKTOP MOOD</span><span id="previewMode">SOFT SNOW</span></div>
+          <div class="scene" id="scene"><canvas id="previewCanvas" aria-hidden="true"></canvas>
+            <div class="scene-moon"></div><div class="mountain back"></div><div class="mountain front"></div><div class="lake"></div><div class="lake-glow"></div>
+            <div class="window-frame"><i></i><i></i><i></i><i></i></div>
+            <div class="scene-caption"><b id="previewTitle">Soft Snow</b><small id="previewDesc">Leise Flocken & kühles Mondlicht</small></div>
+          </div>
+          <div class="preview-bottom">
+            <div><small>FARBWELT</small><b id="themeLabel">Midnight Blue</b></div>
+            <div><small>PARTIKELDICHTE</small><b id="densityLabel">42%</b></div>
+            <button id="quickToggle" class="quick-toggle">Overlay aktiv <span>●</span></button>
+          </div>
+        </div>
+
+        <div class="section-head"><div><div class="eyebrow">QUICK ATMOSPHERE</div><h2>Dein Moment</h2></div><small>Wähle einen Vibe</small></div>
+        <div class="presets">
+          <button class="preset" data-mode="snow"><span>❄</span><b>Snowfall</b><small>Leiser Winterabend</small></button>
+          <button class="preset" data-mode="rain"><span>☔</span><b>Rainy Window</b><small>Regen am Fenster</small></button>
+          <button class="preset" data-mode="glow"><span>☾</span><b>Ambient Glow</b><small>Nur sanftes Licht</small></button>
+          <button class="preset" data-mode="mix"><span>✧</span><b>Winter Mix</b><small>Schnee & Regen</small></button>
+        </div>
+      </section>
+
+      <section class="page" id="page-weather">
+        <div class="page-heading"><div class="eyebrow">01 / ATMOSPHERE</div><h1>Wetter & Bewegung</h1><p>Bestimme, was über deinen Fenstern und Apps vorbeizieht.</p></div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Wettermodus</h3><p>Wähle einen ruhigen Effekt für deinen Bildschirm.</p></div><span class="tag">5 MODI</span></div>
+          <div class="mode-grid">
+            <button data-mode="snow" class="mode-card"><span>❄</span><b>Soft Snow</b><small>Sanfte Schneeflocken</small></button>
+            <button data-mode="rain" class="mode-card"><span>☔</span><b>Window Rain</b><small>Feine Regentropfen</small></button>
+            <button data-mode="mix" class="mode-card"><span>✧</span><b>Snow + Rain</b><small>Winterlicher Mix</small></button>
+            <button data-mode="glow" class="mode-card"><span>☾</span><b>Ambient Glow</b><small>Schwebendes Licht</small></button>
+            <button data-mode="off" class="mode-card"><span>○</span><b>Aus</b><small>Kein Wettereffekt</small></button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Bewegung & Dichte</h3><p>Alles bleibt angenehm ruhig und unaufdringlich.</p></div></div>
+          <div class="range-row"><div><b>Partikeldichte</b><small>Wie viele Flocken oder Tropfen sichtbar sind</small></div><div class="range"><input id="density" data-key="density" type="range" min="0" max="100"><output id="densityOut">42%</output></div></div>
+          <div class="range-row"><div><b>Geschwindigkeit</b><small>Wie langsam die Effekte vorbeiziehen</small></div><div class="range"><input id="speed" data-key="speed" type="range" min="0" max="100"><output id="speedOut">38%</output></div></div>
+          <div class="range-row"><div><b>Flockengröße</b><small>Feine oder größere Schneeflocken</small></div><div class="range"><input id="flakeSize" data-key="flakeSize" type="range" min="0" max="100"><output id="flakeSizeOut">48%</output></div></div>
+          <div class="range-row"><div><b>Seitlicher Drift</b><small>Eine leichte Brise über den Bildschirm</small></div><div class="range"><input id="wind" data-key="wind" type="range" min="0" max="100"><output id="windOut">22%</output></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-look">
+        <div class="page-heading"><div class="eyebrow">02 / VISUAL STYLE</div><h1>Licht & Farben</h1><p>Ein ruhiger Look, passend zu deiner Stimmung.</p></div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Farbwelten</h3><p>Die Lichtfarbe deines Overlays anpassen.</p></div></div>
+          <div class="theme-grid">
+            <button data-theme="midnight" class="theme-card"><i class="swatch midnight"></i><b>Midnight Blue</b><small>Kühles Nachtblau</small></button>
+            <button data-theme="candle" class="theme-card"><i class="swatch candle"></i><b>Warm Candle</b><small>Sanftes Kerzenlicht</small></button>
+            <button data-theme="frost" class="theme-card"><i class="swatch frost"></i><b>Frosted Silver</b><small>Silbrig & klar</small></button>
+            <button data-theme="lavender" class="theme-card"><i class="swatch lavender"></i><b>Misty Lavender</b><small>Leichtes Lavendel</small></button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Lichtgestaltung</h3><p>Feine Reflexe statt greller Effekte.</p></div></div>
+          <div class="range-row"><div><b>Glow</b><small>Weiche Lichtpunkte & Lichtschein</small></div><div class="range"><input id="glow" data-key="glow" type="range" min="0" max="100"><output id="glowOut">34%</output></div></div>
+          <div class="range-row"><div><b>Spiegelungslicht</b><small>Dezente Schimmer am unteren Bildschirmrand</small></div><div class="range"><input id="reflection" data-key="reflection" type="range" min="0" max="100"><output id="reflectionOut">46%</output></div></div>
+          <div class="toggle-row"><div><b>Glow aktivieren</b><small>Partikel erhalten einen sanften Lichtsaum</small></div><label class="switch"><input id="showGlow" data-key="showGlow" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Spiegelungslicht aktivieren</b><small>Ruhige Lichtreflexe am unteren Rand</small></div><label class="switch"><input id="showReflections" data-key="showReflections" type="checkbox"><i></i></label></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-system">
+        <div class="page-heading"><div class="eyebrow">03 / PREFERENCES</div><h1>App & Verhalten</h1><p>Lege fest, wie Cozy Weather auf deinem PC läuft.</p></div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Desktop-Overlay</h3><p>Das Overlay bleibt transparent und klickdurchlässig.</p></div></div>
+          <div class="toggle-row"><div><b>Wetter-Overlay einschalten</b><small>Effekte über deinen geöffneten Fenstern anzeigen</small></div><label class="switch"><input id="enabled" data-key="enabled" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Mit Windows starten</b><small>Cozy Weather bei der Windows-Anmeldung öffnen</small></div><label class="switch"><input id="startWithWindows" data-key="startWithWindows" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Weniger Bewegung</b><small>Reduziert die Bewegung der Animationen</small></div><label class="switch"><input id="reducedMotion" data-key="reducedMotion" type="checkbox"><i></i></label></div>
+        </div>
+        <div class="panel about"><div class="about-icon">✧</div><div><h3>Cozy Weather</h3><p>Eine kleine Desktop-Atmosphäre. Läuft im Hintergrund und bleibt über das Tray-Symbol erreichbar.</p><small>Version 1.0.0 · Node.js + Electron</small></div></div>
+      </section>
+      <section class="page" id="page-features">
+        <div class="page-heading"><div class="eyebrow">04 / NIGHT & DETAILS</div><h1>Atmosphäre Plus</h1><p>Mehr Tiefe, kleine Details und Kontrolle über mehrere Bildschirme.</p></div>
+        <div class="panel"><div class="panel-head"><div><h3>Neue Effekte</h3><p>Fensterstimmung, Polarlicht und Nachtfunken.</p></div></div>
+          <div class="toggle-row"><div><b>Fensterbeschlag & Tropfen</b><small>Feiner Glasnebel und kleine Wasserläufe</small></div><label class="switch"><input data-key="windowFog" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Aurora</b><small>Sanfte Polarlicht-Schleier</small></div><label class="switch"><input data-key="aurora" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Sternenhimmel</b><small>Dezent funkelnde Sterne in der Nacht</small></div><label class="switch"><input data-key="stars" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Leuchtkäfer</b><small>Warme, langsam schwebende Lichtpunkte</small></div><label class="switch"><input data-key="fireflies" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Sternschnuppen</b><small>Seltene Lichtspuren am Nachthimmel</small></div><label class="switch"><input data-key="shootingStars" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Wolkenschleier</b><small>Langsame, weiche Wolkenbewegung</small></div><label class="switch"><input data-key="driftingClouds" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Automatischer Tag-Nacht-Modus</b><small>Effekte passen sich an die lokale Uhrzeit an</small></div><label class="switch"><input data-key="autoDayNight" type="checkbox"><i></i></label></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Himmel & Jahreszeiten</h3><p>Weiche Farbübergänge und saisonale Details für deine Desktop-Stimmung.</p></div><span class="tag">SEASONAL MOOD</span></div>
+          <div class="toggle-row"><div><b>Dynamische Himmelsfarben</b><small>Sanfte Farben wechseln zwischen Morgen, Tag, Abend und Nacht.</small></div><label class="switch"><input data-key="dynamicSky" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Saisonale Partikel</b><small>Kirschblüten, Sommerlicht, Herbstblätter oder Eiskristalle.</small></div><label class="switch"><input data-key="seasonalEffects" type="checkbox"><i></i></label></div>
+          <div class="range-row"><div><b>Jahreszeit</b><small>Automatisch nach Monat oder manuell auswählen.</small></div><select id="seasonSelect"><option value="auto">Automatisch</option><option value="spring">Frühling</option><option value="summer">Sommer</option><option value="autumn">Herbst</option><option value="winter">Winter</option></select></div>
+          <div class="range-row"><div><b>Parallax-Tiefe</b><small>Wie stark sich nahe und entfernte Partikel unterschiedlich bewegen.</small></div><div class="range"><input id="parallax" data-key="parallax" type="range" min="0" max="100"><output id="parallaxOut">65%</output></div></div>
+          <div class="season-presets">
+            <button type="button" class="season-preset" data-season-preset="spring"><span>🌸</span><b>Spring Garden</b><small>Blüten & Lavendellicht</small></button>
+            <button type="button" class="season-preset" data-season-preset="summer"><span>☀</span><b>Summer Dusk</b><small>Goldene Lichtpunkte</small></button>
+            <button type="button" class="season-preset" data-season-preset="autumn"><span>🍂</span><b>Autumn Glow</b><small>Warme Blätter & Glow</small></button>
+            <button type="button" class="season-preset" data-season-preset="winter"><span>❄</span><b>Winter Cabin</b><small>Frost & Polarlicht</small></button>
+          </div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Performance</h3><p>FPS-Anzeige und reduzierte Partikel für schwächere PCs.</p></div></div>
+          <div class="toggle-row"><div><b>FPS-Anzeige</b><small>Bildrate dezent am Overlay-Rand</small></div><label class="switch"><input data-key="showFps" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Performance-Modus</b><small>Weniger Partikel und geringere Render-Auflösung</small></div><label class="switch"><input data-key="performanceMode" type="checkbox"><i></i></label></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Presets & Monitore</h3><p>Eigene Looks speichern oder je Bildschirm getrennt einstellen.</p></div></div>
+          <div class="range-row"><div><b>Aktiver Monitor</b><small>„Alle Monitore“ nutzt die gemeinsamen Einstellungen.</small></div><select id="monitorSelect"><option value="all">Alle Monitore</option></select></div>
+          <div class="range-row"><div><b>Preset speichern</b><small>Deine aktuelle Atmosphäre lokal sichern.</small></div><div class="range"><input id="presetName" type="text" maxlength="32" placeholder="z. B. Winterabend"><button id="savePreset" class="quick-toggle">Speichern</button></div></div>
+          <div class="range-row"><div><b>Preset laden</b><small>Gespeicherten Look übernehmen.</small></div><div class="range"><select id="presetSelect"><option value="">Preset wählen …</option></select><button id="loadPreset" class="quick-toggle">Laden</button></div></div>
+        </div>
+      </section>
+      <footer class="footer"><span>Made for calm moments.</span><span>SETTINGS SAVE AUTOMATICALLY</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
