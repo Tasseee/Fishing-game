@@ -1,18 +1,388 @@
 'use strict';
-const canvas=document.getElementById('weather'),ctx=canvas.getContext('2d',{alpha:true});
-const defaults={enabled:true,mode:'snow',theme:'midnight',density:42,speed:38,flakeSize:48,glow:34,reflection:46,wind:22,showGlow:true,showReflections:true,reducedMotion:false,windowFog:true,aurora:true,stars:true,autoDayNight:false,performanceMode:false,showFps:true};
-const colors={midnight:[164,207,238],candle:[255,211,163],frost:[221,235,244],lavender:[208,191,246]};
-let config={...defaults},particles=[],width=1,height=1,dpr=1,lastTime=0,fps=0,fpsFrames=0,fpsStart=0,flakes=[];
-const rand=(a,b)=>a+Math.random()*(b-a),rgb=()=>colors[config.theme]||colors.midnight;
-function resize(){const r=canvas.getBoundingClientRect();width=Math.max(1,r.width);height=Math.max(1,r.height);dpr=config.performanceMode?1:Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);build();}
-function build(){const n=config.mode==='glow'?8+config.density*.18:8+config.density*(config.performanceMode?.45:.9);particles=Array.from({length:Math.round(n)},()=>{const depth=Math.random();return{x:rand(0,width),y:rand(-height,height),z:depth,size:rand(1.2,4.2)*(0.35+depth*.9),speed:rand(22,54)*(0.35+depth*.9),alpha:.18+depth*.68,phase:rand(0,6.28),rotation:rand(0,6.28),spin:rand(-.4,.4),rain:config.mode==='rain'||(config.mode==='mix'&&Math.random()<.5),snow:config.mode==='snow'||(config.mode==='mix'&&Math.random()>.5)};});flakes=Array.from({length:config.performanceMode?20:52},()=>({x:rand(0,width),y:rand(0,height),r:rand(.35,1.4),a:rand(.2,.8),p:rand(0,6.28)}));}
-function nightFactor(){if(!config.autoDayNight)return 1;const h=new Date().getHours()+new Date().getMinutes()/60;return Math.max(0,Math.min(1,(h<6||h>=20)?1:h<8?(8-h)/2:h<18?0:(h-18)/2));}
-function drawAurora(t,night){if(!config.aurora||night<.08)return;ctx.save();ctx.globalCompositeOperation='screen';for(let i=0;i<3;i++){const x=width*(.15+i*.3),y=height*(.13+i*.045),g=ctx.createRadialGradient(x+Math.sin(t*.00012+i)*width*.09,y,0,x,y,width*.36);g.addColorStop(0,'rgba(91,220,190,'+(.055*night)+')');g.addColorStop(.55,'rgba(107,139,220,'+(.035*night)+')');g.addColorStop(1,'rgba(100,160,210,0)');ctx.fillStyle=g;ctx.fillRect(0,0,width,height*.65);}ctx.restore();}
-function drawStars(t,night){if(!config.stars||night<.05)return;ctx.save();for(const s of flakes){const tw=.45+.55*Math.sin(t*.001+s.p);ctx.globalAlpha=s.a*tw*night;ctx.fillStyle='#d9edff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}ctx.restore();}
-function drawFog(t){if(!config.windowFog)return;const a=config.performanceMode?.035:.055;const g=ctx.createLinearGradient(0,0,width,height);g.addColorStop(0,'rgba(205,226,239,'+a+')');g.addColorStop(.5,'rgba(190,218,234,'+(a*.25)+')');g.addColorStop(1,'rgba(205,226,239,'+(a*.65)+')');ctx.fillStyle=g;ctx.fillRect(0,0,width,height);ctx.save();ctx.globalAlpha=.22;for(let i=0;i<(config.performanceMode?7:13);i++){const x=(i*173+t*.004*(i%2?1:-1))%(width+40)-20,y=(i*97)%height;ctx.strokeStyle='rgba(220,240,250,.34)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,rand(3,8),0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(x-2,y+5);ctx.quadraticCurveTo(x-5,y+15,x-1,y+21);ctx.stroke();}ctx.restore();}
-function drawParticles(dt,t){if(config.mode==='off')return;const [r,g,b]=rgb();for(const p of particles){if(!config.reducedMotion){p.y+=p.speed*(.2+config.speed/65)*dt*(p.rain?5:1);p.x+=(config.wind/100*18)*dt;if(p.snow)p.rotation+=p.spin*dt;}if(p.y>height+25){p.y=-20;p.x=rand(0,width);}if(p.x>width+20)p.x=-20;
-ctx.save();ctx.globalAlpha=p.alpha;ctx.translate(p.x,p.y);if(p.snow){ctx.rotate(p.rotation);const s=p.size*(config.performanceMode?1.4:2.4);ctx.strokeStyle='rgba('+r+','+g+','+b+',.95)';ctx.lineWidth=Math.max(.6,p.z*1.1);ctx.beginPath();for(let a=0;a<6;a++){const ang=a*Math.PI/3;ctx.moveTo(0,0);ctx.lineTo(Math.cos(ang)*s,Math.sin(ang)*s);ctx.moveTo(Math.cos(ang)*s*.55,Math.sin(ang)*s*.55);ctx.lineTo(Math.cos(ang+.5)*s*.82,Math.sin(ang+.5)*s*.82);ctx.moveTo(Math.cos(ang)*s*.55,Math.sin(ang)*s*.55);ctx.lineTo(Math.cos(ang-.5)*s*.82,Math.sin(ang-.5)*s*.82);}ctx.stroke();}else if(p.rain){ctx.strokeStyle='rgba('+r+','+g+','+b+',.55)';ctx.lineWidth=p.size;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-3,7,-2,13,0,18);ctx.stroke();}else{ctx.fillStyle='rgba('+r+','+g+','+b+',.7)';ctx.beginPath();ctx.arc(0,0,p.size,0,Math.PI*2);ctx.fill();}ctx.restore();}}
-function drawReflections(t){if(!config.showReflections||!config.reflection)return;const [r,g,b]=rgb(),y=height*.9;const g1=ctx.createLinearGradient(0,y,0,height);g1.addColorStop(0,'rgba('+r+','+g+','+b+',0)');g1.addColorStop(1,'rgba('+r+','+g+','+b+','+(config.reflection/100*.04)+')');ctx.fillStyle=g1;ctx.fillRect(0,y,width,height-y);}
-function render(t){if(!lastTime)lastTime=t;const dt=Math.min((t-lastTime)/1000,.08);lastTime=t;ctx.clearRect(0,0,width,height);const night=nightFactor();if(config.enabled&&config.mode!=='off'){drawAurora(t,night);drawStars(t,night);drawFog(t);drawParticles(dt,t);drawReflections(t);}if(config.showFps){fpsFrames++;if(!fpsStart)fpsStart=t;if(t-fpsStart>=500){fps=Math.round(fpsFrames*1000/(t-fpsStart));fpsFrames=0;fpsStart=t;}ctx.save();ctx.font='10px Segoe UI';ctx.fillStyle='rgba(220,238,250,.65)';ctx.fillText(fps+' FPS'+(config.performanceMode?' · ECO':''),14,20);ctx.restore();}requestAnimationFrame(render);}
-function apply(next){const old=config;config={...defaults,...(next||{})};if(old.mode!==config.mode||old.density!==config.density||old.flakeSize!==config.flakeSize||old.performanceMode!==config.performanceMode)build();if(old.performanceMode!==config.performanceMode)resize();}
-window.addEventListener('resize',resize);window.cozyOverlay.onSettings(apply);resize();requestAnimationFrame(render);
+
+const canvas = document.getElementById('weather');
+const ctx = canvas.getContext('2d', { alpha: true });
+const defaults = {
+  enabled: true, mode: 'snow', theme: 'midnight', density: 42, speed: 38,
+  flakeSize: 48, glow: 34, reflection: 46, wind: 22, showGlow: true,
+  showReflections: true, reducedMotion: false, windowFog: true, aurora: true,
+  stars: true, autoDayNight: false, performanceMode: false, showFps: true,
+  fireflies: true, shootingStars: true, driftingClouds: true
+};
+const palette = {
+  midnight: [164, 207, 238], candle: [255, 211, 163],
+  frost: [221, 235, 244], lavender: [208, 191, 246]
+};
+const random = (min, max) => min + Math.random() * (max - min);
+const color = () => palette[config.theme] || palette.midnight;
+
+let config = { ...defaults };
+let width = 1, height = 1, dpr = 1;
+let particles = [], stars = [], fireflies = [], clouds = [], glassDrops = [], meteors = [];
+let lastTime = 0, lastFrame = 0, fps = 0, fpsFrames = 0, fpsStart = 0;
+let rafId = 0, nextMeteor = 0;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  width = Math.max(1, rect.width);
+  height = Math.max(1, rect.height);
+  dpr = config.performanceMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildScene();
+}
+
+function buildScene() {
+  const eco = config.performanceMode;
+  const amount = config.mode === 'glow' ? 8 + config.density * 0.18 : 8 + config.density * (eco ? 0.44 : 0.84);
+  particles = Array.from({ length: Math.round(amount) }, () => {
+    const depth = Math.random();
+    const rain = config.mode === 'rain' || (config.mode === 'mix' && Math.random() < 0.5);
+    const snow = config.mode === 'snow' || (config.mode === 'mix' && !rain);
+    return {
+      x: random(0, width), y: random(-height, height), depth,
+      size: (rain ? random(1, 2.2) : random(1.2, 3.8)) * (0.36 + depth * 0.95),
+      speed: random(22, 52) * (0.36 + depth * 0.95),
+      alpha: 0.2 + depth * 0.62, phase: random(0, Math.PI * 2),
+      rotation: random(0, Math.PI * 2), spin: random(-0.3, 0.3),
+      rain, snow, trail: random(10, 25), wobble: random(0.5, 1.7)
+    };
+  });
+  stars = Array.from({ length: eco ? 24 : 56 }, () => ({
+    x: random(0, width), y: random(0, height * 0.78),
+    radius: random(0.35, 1.35), alpha: random(0.2, 0.8), phase: random(0, 6.28)
+  }));
+  fireflies = Array.from({ length: eco ? 7 : 16 }, () => ({
+    x: random(0, width), y: random(0, height),
+    radius: random(1.3, 3.2), phase: random(0, 6.28),
+    drift: random(6, 28), alpha: random(0.25, 0.7)
+  }));
+  clouds = Array.from({ length: eco ? 3 : 5 }, (_, i) => ({
+    x: width * (i / 4) + random(-60, 60), y: height * random(0.12, 0.55),
+    scale: random(0.7, 1.5), speed: random(2, 7), phase: random(0, 6.28)
+  }));
+  glassDrops = Array.from({ length: eco ? 8 : 18 }, () => ({
+    x: random(0, width), y: random(0, height), radius: random(2, 7),
+    length: random(8, 24), speed: random(3, 9), alpha: random(0.12, 0.34)
+  }));
+  meteors = [];
+  nextMeteor = performance.now() + random(3500, 8500);
+}
+
+function nightFactor() {
+  if (!config.autoDayNight) return 1;
+  const now = new Date();
+  const hour = now.getHours() + now.getMinutes() / 60;
+  if (hour < 6 || hour >= 21) return 1;
+  if (hour < 8) return (8 - hour) / 2;
+  if (hour < 18) return 0;
+  return (hour - 18) / 3;
+}
+
+function drawAurora(time, night) {
+  if (!config.aurora || night < 0.06) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const hues = ['rgba(94,220,184,', 'rgba(107,151,226,', 'rgba(169,135,220,'];
+  for (let band = 0; band < 3; band += 1) {
+    const baseY = height * (0.14 + band * 0.075);
+    const wave = Math.sin(time * 0.00016 + band * 1.7) * height * 0.035;
+    const gradient = ctx.createLinearGradient(0, baseY - 55, 0, baseY + 95);
+    gradient.addColorStop(0, hues[band] + '0)');
+    gradient.addColorStop(0.5, hues[band] + (0.07 * night) + ')');
+    gradient.addColorStop(1, hues[band] + '0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    ctx.bezierCurveTo(width * 0.22, baseY - 40 + wave, width * 0.35, baseY + 60 - wave, width * 0.55, baseY + wave);
+    ctx.bezierCurveTo(width * 0.75, baseY - 55 - wave, width * 0.88, baseY + 34 + wave, width, baseY - 6);
+    ctx.lineTo(width, baseY + 100);
+    ctx.bezierCurveTo(width * 0.72, baseY + 82, width * 0.35, baseY + 125, 0, baseY + 84);
+    ctx.closePath();
+    ctx.globalAlpha = 0.72;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawStars(time, night) {
+  if (!config.stars || night < 0.04) return;
+  ctx.save();
+  ctx.fillStyle = '#d9edff';
+  for (const star of stars) {
+    const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.0011 + star.phase));
+    ctx.globalAlpha = star.alpha * twinkle * night;
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawShootingStars(time, dt, night) {
+  if (!config.shootingStars || night < 0.1) return;
+  if (time >= nextMeteor && meteors.length < 2) {
+    meteors.push({
+      x: random(width * 0.48, width * 1.02), y: random(0, height * 0.35),
+      vx: -random(260, 440), vy: random(105, 190), life: 0, duration: random(0.55, 0.9)
+    });
+    nextMeteor = time + random(7000, 14500);
+  }
+  ctx.save();
+  ctx.lineWidth = 1.5;
+  for (const meteor of meteors) {
+    meteor.life += dt;
+    meteor.x += meteor.vx * dt;
+    meteor.y += meteor.vy * dt;
+    const alpha = Math.max(0, 1 - meteor.life / meteor.duration) * night;
+    const trail = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 0.12, meteor.y - meteor.vy * 0.12);
+    trail.addColorStop(0, 'rgba(235,247,255,' + alpha + ')');
+    trail.addColorStop(1, 'rgba(180,220,255,0)');
+    ctx.strokeStyle = trail;
+    ctx.beginPath();
+    ctx.moveTo(meteor.x, meteor.y);
+    ctx.lineTo(meteor.x - meteor.vx * 0.12, meteor.y - meteor.vy * 0.12);
+    ctx.stroke();
+  }
+  ctx.restore();
+  meteors = meteors.filter(item => item.life < item.duration);
+}
+
+function drawClouds(time, dt) {
+  if (!config.driftingClouds) return;
+  ctx.save();
+  ctx.fillStyle = 'rgba(188,213,231,0.035)';
+  for (const cloud of clouds) {
+    cloud.x += cloud.speed * dt * (config.reducedMotion ? 0.22 : 1);
+    if (cloud.x > width + 180) cloud.x = -180;
+    const y = cloud.y + Math.sin(time * 0.00013 + cloud.phase) * 7;
+    const w = 115 * cloud.scale, h = 22 * cloud.scale;
+    ctx.beginPath();
+    ctx.ellipse(cloud.x, y, w, h, 0, 0, Math.PI * 2);
+    ctx.ellipse(cloud.x - w * 0.42, y + 3, w * 0.52, h * 0.76, 0, 0, Math.PI * 2);
+    ctx.ellipse(cloud.x + w * 0.42, y + 4, w * 0.58, h * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFireflies(time) {
+  if (!config.fireflies) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (const light of fireflies) {
+    const x = light.x + Math.sin(time * 0.00024 + light.phase) * light.drift;
+    const y = light.y + Math.cos(time * 0.00019 + light.phase * 1.3) * light.drift * 0.55;
+    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.001 + light.phase));
+    const radius = light.radius * (1.2 + pulse * 1.4);
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius * 5);
+    gradient.addColorStop(0, 'rgba(197,235,174,' + (0.28 * pulse * light.alpha) + ')');
+    gradient.addColorStop(1, 'rgba(160,220,170,0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(220,248,194,' + (0.46 * pulse * light.alpha) + ')';
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawGlass(dt) {
+  const raining = config.mode === 'rain' || config.mode === 'mix';
+  if (!config.windowFog || !raining) return;
+  const fog = ctx.createLinearGradient(0, 0, width, height);
+  fog.addColorStop(0, 'rgba(205,226,239,0.045)');
+  fog.addColorStop(0.52, 'rgba(190,218,234,0.018)');
+  fog.addColorStop(1, 'rgba(205,226,239,0.035)');
+  ctx.fillStyle = fog;
+  ctx.fillRect(0, 0, width, height);
+  ctx.save();
+  for (const drop of glassDrops) {
+    drop.y += drop.speed * dt * (config.reducedMotion ? 0.18 : 1);
+    if (drop.y > height + drop.length) { drop.y = -drop.length; drop.x = random(0, width); }
+    const gradient = ctx.createLinearGradient(drop.x, drop.y, drop.x + drop.radius, drop.y + drop.length);
+    gradient.addColorStop(0, 'rgba(225,243,252,0)');
+    gradient.addColorStop(0.35, 'rgba(225,243,252,' + drop.alpha + ')');
+    gradient.addColorStop(1, 'rgba(225,243,252,0.02)');
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = Math.max(0.7, drop.radius * 0.34);
+    ctx.beginPath();
+    ctx.moveTo(drop.x, drop.y);
+    ctx.quadraticCurveTo(drop.x - drop.radius, drop.y + drop.length * 0.55, drop.x + drop.radius * 0.25, drop.y + drop.length);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(229,245,252,' + (drop.alpha * 0.5) + ')';
+    ctx.beginPath();
+    ctx.ellipse(drop.x, drop.y, drop.radius * 0.48, drop.radius * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawParticles(dt, time) {
+  if (config.mode === 'off') return;
+  const rgb = color();
+  for (const particle of particles) {
+    const slow = config.reducedMotion ? 0.22 : 1;
+    const speedScale = 0.2 + config.speed / 65;
+    particle.y += particle.speed * speedScale * dt * slow * (particle.rain ? 4.5 : 1);
+    particle.x += (config.wind / 100 * 18 + Math.sin(time * 0.0005 + particle.phase) * particle.wobble) * dt * slow;
+    if (particle.snow) particle.rotation += particle.spin * dt * slow;
+    if (particle.y > height + 30) { particle.y = -25; particle.x = random(0, width); }
+    if (particle.x > width + 20) particle.x = -20;
+    if (particle.x < -20) particle.x = width + 20;
+
+    ctx.save();
+    ctx.globalAlpha = particle.alpha;
+    ctx.translate(particle.x, particle.y);
+    if (particle.snow) {
+      ctx.rotate(particle.rotation);
+      const size = particle.size * (0.95 + config.flakeSize / 100 * 1.55);
+      ctx.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.92)';
+      ctx.lineWidth = Math.max(0.55, particle.depth * 1.15);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let arm = 0; arm < 6; arm += 1) {
+        const angle = arm * Math.PI / 3;
+        const x = Math.cos(angle) * size;
+        const y = Math.sin(angle) * size;
+        ctx.moveTo(0, 0); ctx.lineTo(x, y);
+        ctx.moveTo(x * 0.58, y * 0.58);
+        ctx.lineTo(x * 0.88 + Math.cos(angle + 0.55) * size * 0.24, y * 0.88 + Math.sin(angle + 0.55) * size * 0.24);
+        ctx.moveTo(x * 0.58, y * 0.58);
+        ctx.lineTo(x * 0.88 + Math.cos(angle - 0.55) * size * 0.24, y * 0.88 + Math.sin(angle - 0.55) * size * 0.24);
+      }
+      ctx.stroke();
+    } else if (particle.rain) {
+      ctx.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.48)';
+      ctx.lineWidth = Math.max(0.8, particle.size);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-2, particle.trail * 0.35, 1, particle.trail * 0.72, 0, particle.trail);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(225,242,252,0.34)';
+      ctx.beginPath();
+      ctx.arc(-0.5, 1, particle.size * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.68)';
+      ctx.beginPath();
+      ctx.arc(0, 0, particle.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawAmbientGlow(time) {
+  if (!config.showGlow || config.glow <= 0) return;
+  const rgb = color();
+  const strength = config.glow / 100;
+  const pulse = config.reducedMotion ? 0.82 : 0.72 + Math.sin(time * 0.00024) * 0.1;
+  const spots = [
+    [width * 0.12, height * 0.78, Math.min(width, height) * 0.28],
+    [width * 0.85, height * 0.72, Math.min(width, height) * 0.34]
+  ];
+  for (const spot of spots) {
+    const gradient = ctx.createRadialGradient(spot[0], spot[1], 0, spot[0], spot[1], spot[2]);
+    gradient.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (0.06 * strength * pulse) + ')');
+    gradient.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(spot[0] - spot[2], spot[1] - spot[2], spot[2] * 2, spot[2] * 2);
+  }
+}
+
+function drawReflections(time) {
+  if (!config.showReflections || config.reflection <= 0) return;
+  const rgb = color();
+  const y = height * 0.9;
+  const shimmer = config.reducedMotion ? 0.85 : 0.72 + Math.sin(time * 0.00025) * 0.12;
+  const gradient = ctx.createLinearGradient(0, y, 0, height);
+  gradient.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
+  gradient.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (0.04 * config.reflection / 100 * shimmer) + ')');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, y, width, height - y);
+}
+
+function drawFps(time) {
+  if (!config.showFps) return;
+  fpsFrames += 1;
+  if (!fpsStart) fpsStart = time;
+  if (time - fpsStart >= 650) {
+    fps = Math.round(fpsFrames * 1000 / (time - fpsStart));
+    fpsFrames = 0;
+    fpsStart = time;
+  }
+  ctx.save();
+  ctx.font = '10px Segoe UI';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(220,238,250,0.58)';
+  ctx.fillText(fps + ' FPS' + (config.performanceMode ? ' · ECO' : ''), 14, 19);
+  ctx.restore();
+}
+
+function render(time) {
+  rafId = 0;
+  if (document.visibilityState === 'hidden') return;
+  if (config.performanceMode && lastFrame && time - lastFrame < 32) {
+    rafId = requestAnimationFrame(render);
+    return;
+  }
+  if (!lastTime) lastTime = time;
+  const dt = Math.min((time - lastTime) / 1000, 0.06);
+  lastTime = time;
+  lastFrame = time;
+  ctx.clearRect(0, 0, width, height);
+  if (config.enabled && config.mode !== 'off') {
+    const night = nightFactor();
+    drawClouds(time, dt);
+    drawAurora(time, night);
+    drawStars(time, night);
+    drawShootingStars(time, dt, night);
+    drawGlass(dt);
+    drawAmbientGlow(time);
+    drawParticles(dt, time);
+    drawFireflies(time);
+    drawReflections(time);
+  }
+  drawFps(time);
+  rafId = requestAnimationFrame(render);
+}
+
+function applySettings(next) {
+  const previous = config;
+  config = { ...defaults, ...(next || {}) };
+  const rebuild = previous.mode !== config.mode ||
+    previous.density !== config.density ||
+    previous.flakeSize !== config.flakeSize ||
+    previous.performanceMode !== config.performanceMode;
+  if (previous.performanceMode !== config.performanceMode) resize();
+  else if (rebuild) buildScene();
+  if (document.visibilityState === 'visible' && !rafId) {
+    lastTime = 0;
+    rafId = requestAnimationFrame(render);
+  }
+}
+
+function start() {
+  if (document.visibilityState !== 'visible' || rafId) return;
+  lastTime = 0;
+  rafId = requestAnimationFrame(render);
+}
+function stop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') stop();
+  else start();
+});
+window.addEventListener('resize', resize);
+window.cozyOverlay.onSettings(applySettings);
+resize();
+start();
