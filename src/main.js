@@ -130,8 +130,9 @@ function createOverlay(display) {
   win.loadFile(path.join(__dirname, 'overlay', 'index.html'));
   win.webContents.once('did-finish-load', () => {
     if (win.isDestroyed()) return;
-    win.webContents.send('overlay:settings', { ...settings, ...(settings.displayProfiles?.[id] || {}), displayId: id });
-    if (overlayVisible()) win.showInactive();
+    const effective = { ...settings, ...(settings.displayProfiles?.[id] || {}) };
+    win.webContents.send('overlay:settings', { ...effective, displayId: id });
+    if (effective.enabled && effective.mode !== 'off') win.showInactive();
   });
   win.on('closed', () => overlayWindows.delete(id));
   overlayWindows.set(id, win);
