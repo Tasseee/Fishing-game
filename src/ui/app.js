@@ -132,9 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const output = document.getElementById(key + 'Out');
       if (output) output.textContent = value + '%';
       updatePreview();
-      window.cozy.updateSettings({ [key]: value }).then(next => {
-        settings = { ...settings, ...next };
-      }).catch(error => {
+      patch({ [key]: value }).catch(error => {
         console.error(error);
         toast('Einstellung konnte nicht gespeichert werden');
       });
@@ -155,7 +153,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   window.cozy.onSettingsChanged(next => {
     if (next && typeof next === 'object') {
-      settings = { ...DEFAULTS, ...next };
+      settings = { ...DEFAULTS, ...next, ...(selectedDisplay === 'all' ? {} : (next.displayProfiles?.[selectedDisplay] || {})) };
       paint();
     }
   });
