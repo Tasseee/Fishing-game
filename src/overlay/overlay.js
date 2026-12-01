@@ -65,10 +65,12 @@ function buildScene() {
     size: random(2, 5), speed: random(5, 15), phase: random(0, 6.28),
     rotation: random(0, 6.28), spin: random(-0.45, 0.45)
   }));
-  clouds = Array.from({ length: eco ? 3 : 5 }, (_, i) => ({
-    x: width * (i / 4) + random(-60, 60), y: height * random(0.12, 0.55),
-    scale: random(0.7, 1.5), speed: random(2, 7), phase: random(0, 6.28)
-  }));
+  clouds = Array.from({ length: eco ? 4 : 8 }, () => ({
+    x: random(-180, width + 180), y: height * random(0.08, 0.46),
+    scale: random(0.72, 1.9), speed: random(1.4, 4.5),
+    phase: random(0, 6.28), depth: Math.random(),
+    alpha: random(0.34, 0.78)
+  })).sort((a, b) => a.depth - b.depth);
   glassDrops = Array.from({ length: eco ? 8 : 18 }, () => ({
     x: random(0, width), y: random(0, height), radius: random(2, 7),
     length: random(8, 24), speed: random(3, 9), alpha: random(0.12, 0.34)
@@ -136,24 +138,45 @@ function drawAurora(time, night) {
   if (!config.aurora || night < 0.06) return;
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  const hues = ['rgba(94,220,184,', 'rgba(107,151,226,', 'rgba(169,135,220,'];
-  for (let band = 0; band < 3; band += 1) {
-    const baseY = height * (0.14 + band * 0.075);
-    const wave = Math.sin(time * 0.00016 + band * 1.7) * height * 0.035;
-    const gradient = ctx.createLinearGradient(0, baseY - 55, 0, baseY + 95);
-    gradient.addColorStop(0, hues[band] + '0)');
-    gradient.addColorStop(0.5, hues[band] + (0.07 * night) + ')');
-    gradient.addColorStop(1, hues[band] + '0)');
-    ctx.fillStyle = gradient;
+  const ribbons = [
+    { hue: [83, 230, 190], y: 0.12, width: 0.10, phase: 0.0 },
+    { hue: [89, 170, 241], y: 0.18, width: 0.13, phase: 1.8 },
+    { hue: [174, 135, 235], y: 0.24, width: 0.09, phase: 3.2 },
+    { hue: [113, 220, 204], y: 0.29, width: 0.07, phase: 4.4 }
+  ];
+  for (const ribbon of ribbons) {
+    const wave = Math.sin(time * 0.00012 + ribbon.phase) * height * 0.035;
+    const wave2 = Math.cos(time * 0.00009 + ribbon.phase * 1.4) * height * 0.022;
+    const y = height * ribbon.y + wave;
+    const glow = ctx.createLinearGradient(0, y - 70, 0, y + height * ribbon.width);
+    glow.addColorStop(0, 'rgba(' + ribbon.hue.join(',') + ',0)');
+    glow.addColorStop(0.32, 'rgba(' + ribbon.hue.join(',') + ',' + (0.12 * night) + ')');
+    glow.addColorStop(0.66, 'rgba(' + ribbon.hue.join(',') + ',' + (0.075 * night) + ')');
+    glow.addColorStop(1, 'rgba(' + ribbon.hue.join(',') + ',0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.moveTo(0, baseY);
-    ctx.bezierCurveTo(width * 0.22, baseY - 40 + wave, width * 0.35, baseY + 60 - wave, width * 0.55, baseY + wave);
-    ctx.bezierCurveTo(width * 0.75, baseY - 55 - wave, width * 0.88, baseY + 34 + wave, width, baseY - 6);
-    ctx.lineTo(width, baseY + 100);
-    ctx.bezierCurveTo(width * 0.72, baseY + 82, width * 0.35, baseY + 125, 0, baseY + 84);
+    ctx.moveTo(-20, y);
+    ctx.bezierCurveTo(width * 0.2, y - 58 + wave2, width * 0.37, y + 42 - wave, width * 0.56, y + wave2);
+    ctx.bezierCurveTo(width * 0.74, y - 65 - wave2, width * 0.9, y + 35 + wave, width + 20, y - 8);
+    ctx.lineTo(width + 20, y + height * ribbon.width);
+    ctx.bezierCurveTo(width * 0.7, y + height * ribbon.width * 0.7, width * 0.3, y + height * ribbon.width * 1.05, -20, y + height * ribbon.width * 0.72);
     ctx.closePath();
-    ctx.globalAlpha = 0.72;
+    ctx.globalAlpha = 0.78;
     ctx.fill();
+
+    // Fine vertical aurora curtains give the broad ribbons a silky texture.
+    ctx.globalAlpha = 0.11 * night;
+    ctx.strokeStyle = 'rgba(' + ribbon.hue.join(',') + ',0.8)';
+    ctx.lineWidth = 0.8;
+    const curtainCount = config.performanceMode ? 7 : 13;
+    for (let i = 0; i < curtainCount; i += 1) {
+      const x = width * (i / curtainCount);
+      const drift = Math.sin(time * 0.00017 + i * 0.8 + ribbon.phase) * 24;
+      ctx.beginPath();
+      ctx.moveTo(x + drift, y - 25);
+      ctx.bezierCurveTo(x + drift - 10, y + 15, x + drift + 12, y + 48, x + drift + Math.sin(time * 0.00013 + i) * 18, y + 82);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -161,13 +184,28 @@ function drawAurora(time, night) {
 function drawStars(time, night) {
   if (!config.stars || night < 0.04) return;
   ctx.save();
-  ctx.fillStyle = '#d9edff';
-  for (const star of stars) {
-    const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.0011 + star.phase));
-    ctx.globalAlpha = star.alpha * twinkle * night;
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < stars.length; i += 1) {
+    const star = stars[i];
+    const twinkle = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(time * (0.00075 + star.radius * 0.00035) + star.phase));
+    const alpha = star.alpha * twinkle * night;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#e7f4ff';
     ctx.beginPath();
-    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+    ctx.arc(star.x, star.y, star.radius * (0.82 + twinkle * 0.25), 0, Math.PI * 2);
     ctx.fill();
+    if (star.radius > 1.05 && twinkle > 0.78) {
+      const flare = star.radius * (2.6 + twinkle);
+      ctx.globalAlpha = alpha * 0.46;
+      ctx.lineWidth = 0.55;
+      ctx.strokeStyle = 'rgba(218,239,255,0.9)';
+      ctx.beginPath();
+      ctx.moveTo(star.x - flare, star.y);
+      ctx.lineTo(star.x + flare, star.y);
+      ctx.moveTo(star.x, star.y - flare);
+      ctx.lineTo(star.x, star.y + flare);
+      ctx.stroke();
+    }
   }
   ctx.restore();
 }
@@ -176,26 +214,38 @@ function drawShootingStars(time, dt, night) {
   if (!config.shootingStars || night < 0.1) return;
   if (time >= nextMeteor && meteors.length < 2) {
     meteors.push({
-      x: random(width * 0.48, width * 1.02), y: random(0, height * 0.35),
-      vx: -random(260, 440), vy: random(105, 190), life: 0, duration: random(0.55, 0.9)
+      x: random(width * 0.42, width * 1.02), y: random(0, height * 0.34),
+      vx: -random(290, 480), vy: random(95, 185), life: 0,
+      duration: random(0.62, 1.05), brightness: random(0.72, 1)
     });
-    nextMeteor = time + random(7000, 14500);
+    nextMeteor = time + random(7200, 15000);
   }
   ctx.save();
-  ctx.lineWidth = 1.5;
   for (const meteor of meteors) {
     meteor.life += dt;
     meteor.x += meteor.vx * dt;
     meteor.y += meteor.vy * dt;
-    const alpha = Math.max(0, 1 - meteor.life / meteor.duration) * night;
-    const trail = ctx.createLinearGradient(meteor.x, meteor.y, meteor.x - meteor.vx * 0.12, meteor.y - meteor.vy * 0.12);
-    trail.addColorStop(0, 'rgba(235,247,255,' + alpha + ')');
-    trail.addColorStop(1, 'rgba(180,220,255,0)');
-    ctx.strokeStyle = trail;
-    ctx.beginPath();
-    ctx.moveTo(meteor.x, meteor.y);
-    ctx.lineTo(meteor.x - meteor.vx * 0.12, meteor.y - meteor.vy * 0.12);
-    ctx.stroke();
+    const fade = Math.max(0, 1 - meteor.life / meteor.duration) * night * meteor.brightness;
+    const tailX = meteor.x - meteor.vx * 0.16;
+    const tailY = meteor.y - meteor.vy * 0.16;
+    const halo = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY);
+    halo.addColorStop(0, 'rgba(225,244,255,' + (fade * 0.38) + ')');
+    halo.addColorStop(0.35, 'rgba(166,214,255,' + (fade * 0.13) + ')');
+    halo.addColorStop(1, 'rgba(166,214,255,0)');
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(meteor.x, meteor.y); ctx.lineTo(tailX, tailY); ctx.stroke();
+    ctx.strokeStyle = 'rgba(245,251,255,' + fade + ')';
+    ctx.lineWidth = 1.35;
+    ctx.beginPath(); ctx.moveTo(meteor.x, meteor.y); ctx.lineTo(tailX, tailY); ctx.stroke();
+    const head = ctx.createRadialGradient(meteor.x, meteor.y, 0, meteor.x, meteor.y, 10);
+    head.addColorStop(0, 'rgba(255,255,255,' + fade + ')');
+    head.addColorStop(0.22, 'rgba(204,231,255,' + (fade * 0.7) + ')');
+    head.addColorStop(1, 'rgba(160,205,255,0)');
+    ctx.fillStyle = head;
+    ctx.beginPath(); ctx.arc(meteor.x, meteor.y, 10, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
   meteors = meteors.filter(item => item.life < item.duration);
@@ -203,18 +253,81 @@ function drawShootingStars(time, dt, night) {
 
 function drawClouds(time, dt) {
   if (!config.driftingClouds) return;
+  const hour = new Date().getHours() + new Date().getMinutes() / 60;
+  const tint = hour < 5 || hour >= 21 ? [155, 181, 218] :
+    hour < 8 ? [255, 207, 199] :
+    hour < 17 ? [229, 243, 250] : [255, 195, 175];
+  const parallax = (config.parallax / 100) * (config.reducedMotion ? 0.16 : 1);
   ctx.save();
-  ctx.fillStyle = 'rgba(188,213,231,0.035)';
   for (const cloud of clouds) {
-    cloud.x += cloud.speed * dt * (config.reducedMotion ? 0.22 : 1);
-    if (cloud.x > width + 180) cloud.x = -180;
-    const y = cloud.y + Math.sin(time * 0.00013 + cloud.phase) * 7;
-    const w = 115 * cloud.scale, h = 22 * cloud.scale;
+    const motion = config.reducedMotion ? 0.16 : 1;
+    cloud.x += cloud.speed * dt * motion;
+    if (cloud.x > width + 220) cloud.x = -220;
+    const drift = Math.sin(time * 0.00007 + cloud.phase) * (1 - cloud.depth) * 24 * parallax;
+    const bob = Math.sin(time * 0.00012 + cloud.phase * 1.3) * (2 + cloud.scale * 2) * motion;
+    const scale = cloud.scale * (0.62 + cloud.depth * 0.58);
+    const opacity = cloud.alpha * (0.18 + cloud.depth * 0.13);
+    const x = cloud.x + drift;
+    const y = cloud.y + bob;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Low, cool shadow gives each cloud a soft three-dimensional underside.
+    ctx.globalAlpha = opacity * 0.62;
+    ctx.fillStyle = 'rgba(22,39,62,0.24)';
     ctx.beginPath();
-    ctx.ellipse(cloud.x, y, w, h, 0, 0, Math.PI * 2);
-    ctx.ellipse(cloud.x - w * 0.42, y + 3, w * 0.52, h * 0.76, 0, 0, Math.PI * 2);
-    ctx.ellipse(cloud.x + w * 0.42, y + 4, w * 0.58, h * 0.78, 0, 0, Math.PI * 2);
+    ctx.ellipse(-9, 8, 92, 19, 0, 0, Math.PI * 2);
+    ctx.ellipse(-52, 4, 36, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(-5, -7, 43, 29, 0, 0, Math.PI * 2);
+    ctx.ellipse(37, 1, 48, 23, 0, 0, Math.PI * 2);
+    ctx.ellipse(75, 8, 29, 16, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    const body = ctx.createLinearGradient(0, -42, 0, 28);
+    body.addColorStop(0, 'rgba(' + tint.join(',') + ',0.22)');
+    body.addColorStop(0.46, 'rgba(' + tint.join(',') + ',0.12)');
+    body.addColorStop(1, 'rgba(92,125,155,0.08)');
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(-91, 13);
+    ctx.bezierCurveTo(-105, -2, -88, -22, -63, -20);
+    ctx.bezierCurveTo(-57, -48, -19, -53, -3, -29);
+    ctx.bezierCurveTo(16, -57, 57, -44, 63, -16);
+    ctx.bezierCurveTo(93, -23, 113, 1, 94, 19);
+    ctx.bezierCurveTo(72, 29, -67, 29, -91, 13);
+    ctx.closePath();
+    ctx.fill();
+
+    // One broad radial highlight creates a pearly, back-lit cloud surface.
+    const pearl = ctx.createRadialGradient(-27, -26, 2, -12, -16, 112);
+    pearl.addColorStop(0, 'rgba(255,255,255,0.21)');
+    pearl.addColorStop(0.38, 'rgba(' + tint.join(',') + ',0.09)');
+    pearl.addColorStop(1, 'rgba(191,220,239,0)');
+    ctx.globalAlpha = opacity * 0.92;
+    ctx.fillStyle = pearl;
+    ctx.beginPath();
+    ctx.ellipse(-8, -8, 94, 40, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fine rim light and wispy streaks make the cloud edges feel less flat.
+    ctx.globalAlpha = opacity * 0.46;
+    ctx.strokeStyle = 'rgba(235,247,255,0.42)';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.moveTo(-81, -2);
+    ctx.bezierCurveTo(-80, -28, -55, -34, -35, -25);
+    ctx.bezierCurveTo(-22, -51, 15, -48, 24, -23);
+    ctx.bezierCurveTo(46, -38, 68, -26, 72, -8);
+    ctx.stroke();
+    ctx.globalAlpha = opacity * 0.24;
+    ctx.lineWidth = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(-68, 17); ctx.quadraticCurveTo(-15, 25, 30, 16);
+    ctx.moveTo(6, 22); ctx.quadraticCurveTo(48, 27, 82, 16);
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -224,21 +337,28 @@ function drawFireflies(time) {
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   for (const light of fireflies) {
-    const x = light.x + Math.sin(time * 0.00024 + light.phase) * light.drift;
-    const y = light.y + Math.cos(time * 0.00019 + light.phase * 1.3) * light.drift * 0.55;
-    const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.001 + light.phase));
-    const radius = light.radius * (1.2 + pulse * 1.4);
-    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius * 5);
-    gradient.addColorStop(0, 'rgba(197,235,174,' + (0.28 * pulse * light.alpha) + ')');
-    gradient.addColorStop(1, 'rgba(160,220,170,0)');
-    ctx.fillStyle = gradient;
+    const x = light.x + Math.sin(time * 0.00022 + light.phase) * light.drift;
+    const y = light.y + Math.cos(time * 0.00017 + light.phase * 1.3) * light.drift * 0.58;
+    const pulse = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(time * 0.00115 + light.phase));
+    const radius = light.radius * (0.9 + pulse * 1.55);
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, radius * 7);
+    halo.addColorStop(0, 'rgba(213,247,179,' + (0.2 * pulse * light.alpha) + ')');
+    halo.addColorStop(0.28, 'rgba(180,235,166,' + (0.08 * pulse * light.alpha) + ')');
+    halo.addColorStop(1, 'rgba(160,220,170,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(x, y, radius * 7, 0, Math.PI * 2); ctx.fill();
+
+    ctx.globalAlpha = 0.2 + pulse * 0.23;
+    ctx.strokeStyle = 'rgba(211,244,175,0.6)';
+    ctx.lineWidth = 0.75;
     ctx.beginPath();
-    ctx.arc(x, y, radius * 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(220,248,194,' + (0.46 * pulse * light.alpha) + ')';
-    ctx.beginPath();
-    ctx.arc(x, y, radius * 0.55, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(x - Math.sin(light.phase) * radius * 2.2, y + radius * 1.6);
+    ctx.quadraticCurveTo(x, y, x + Math.cos(light.phase) * radius * 1.1, y - radius);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.42 + pulse * 0.52;
+    ctx.fillStyle = '#f2ffd7';
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, radius * 0.32), 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -247,29 +367,47 @@ function drawGlass(dt) {
   const raining = config.mode === 'rain' || config.mode === 'mix';
   if (!config.windowFog || !raining) return;
   const fog = ctx.createLinearGradient(0, 0, width, height);
-  fog.addColorStop(0, 'rgba(205,226,239,0.045)');
-  fog.addColorStop(0.52, 'rgba(190,218,234,0.018)');
-  fog.addColorStop(1, 'rgba(205,226,239,0.035)');
+  fog.addColorStop(0, 'rgba(205,226,239,0.055)');
+  fog.addColorStop(0.45, 'rgba(190,218,234,0.014)');
+  fog.addColorStop(1, 'rgba(205,226,239,0.045)');
   ctx.fillStyle = fog;
   ctx.fillRect(0, 0, width, height);
   ctx.save();
   for (const drop of glassDrops) {
-    drop.y += drop.speed * dt * (config.reducedMotion ? 0.18 : 1);
+    drop.y += drop.speed * dt * (config.reducedMotion ? 0.16 : 1);
     if (drop.y > height + drop.length) { drop.y = -drop.length; drop.x = random(0, width); }
-    const gradient = ctx.createLinearGradient(drop.x, drop.y, drop.x + drop.radius, drop.y + drop.length);
-    gradient.addColorStop(0, 'rgba(225,243,252,0)');
-    gradient.addColorStop(0.35, 'rgba(225,243,252,' + drop.alpha + ')');
-    gradient.addColorStop(1, 'rgba(225,243,252,0.02)');
+    const sway = Math.sin(drop.y * 0.018 + drop.radius) * 1.8;
+    const x = drop.x + sway;
+    const gradient = ctx.createLinearGradient(x - drop.radius, drop.y, x + drop.radius, drop.y + drop.length);
+    gradient.addColorStop(0, 'rgba(220,242,252,0)');
+    gradient.addColorStop(0.24, 'rgba(225,244,252,' + (drop.alpha * 0.34) + ')');
+    gradient.addColorStop(0.42, 'rgba(242,250,255,' + drop.alpha + ')');
+    gradient.addColorStop(1, 'rgba(201,229,244,0.025)');
     ctx.strokeStyle = gradient;
-    ctx.lineWidth = Math.max(0.7, drop.radius * 0.34);
+    ctx.lineWidth = Math.max(0.8, drop.radius * 0.38);
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(drop.x, drop.y);
-    ctx.quadraticCurveTo(drop.x - drop.radius, drop.y + drop.length * 0.55, drop.x + drop.radius * 0.25, drop.y + drop.length);
+    ctx.moveTo(x, drop.y);
+    ctx.bezierCurveTo(x - drop.radius * 1.2, drop.y + drop.length * 0.3, x + drop.radius * 0.9, drop.y + drop.length * 0.7, x + sway * 0.3, drop.y + drop.length);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(229,245,252,' + (drop.alpha * 0.5) + ')';
+
+    const bead = ctx.createRadialGradient(x - drop.radius * 0.22, drop.y + 1, 0.2, x, drop.y + 1, drop.radius * 1.15);
+    bead.addColorStop(0, 'rgba(255,255,255,' + (drop.alpha * 0.65) + ')');
+    bead.addColorStop(0.3, 'rgba(219,242,253,' + (drop.alpha * 0.35) + ')');
+    bead.addColorStop(1, 'rgba(191,225,242,0)');
+    ctx.fillStyle = bead;
     ctx.beginPath();
-    ctx.ellipse(drop.x, drop.y, drop.radius * 0.48, drop.radius * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, drop.y + 1, drop.radius * 0.58, drop.radius * 0.82, -0.15, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.globalAlpha = drop.alpha * 0.56;
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 0.55;
+    ctx.beginPath();
+    ctx.moveTo(x - drop.radius * 0.25, drop.y + 1);
+    ctx.lineTo(x - drop.radius * 0.12, drop.y + drop.length * 0.38);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -397,30 +535,58 @@ function drawAmbientGlow(time) {
   if (!config.showGlow || config.glow <= 0) return;
   const rgb = color();
   const strength = config.glow / 100;
-  const pulse = config.reducedMotion ? 0.82 : 0.72 + Math.sin(time * 0.00024) * 0.1;
+  const slow = config.reducedMotion ? 0.08 : 1;
+  const pulse = 0.78 + Math.sin(time * 0.0002) * 0.12;
   const spots = [
-    [width * 0.12, height * 0.78, Math.min(width, height) * 0.28],
-    [width * 0.85, height * 0.72, Math.min(width, height) * 0.34]
+    [width * (0.12 + Math.sin(time * 0.000035 * slow) * 0.035), height * 0.77, Math.min(width, height) * 0.3],
+    [width * (0.84 + Math.cos(time * 0.00003 * slow) * 0.04), height * 0.7, Math.min(width, height) * 0.34],
+    [width * 0.52, height * 0.96, Math.min(width, height) * 0.22]
   ];
-  for (const spot of spots) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < spots.length; i += 1) {
+    const spot = spots[i];
     const gradient = ctx.createRadialGradient(spot[0], spot[1], 0, spot[0], spot[1], spot[2]);
-    gradient.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (0.06 * strength * pulse) + ')');
-    gradient.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
+    gradient.addColorStop(0, 'rgba(' + rgb.join(',') + ',' + (0.085 * strength * pulse) + ')');
+    gradient.addColorStop(0.36, 'rgba(' + rgb.join(',') + ',' + (0.026 * strength) + ')');
+    gradient.addColorStop(1, 'rgba(' + rgb.join(',') + ',0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(spot[0] - spot[2], spot[1] - spot[2], spot[2] * 2, spot[2] * 2);
   }
+  ctx.restore();
 }
 
 function drawReflections(time) {
   if (!config.showReflections || config.reflection <= 0) return;
   const rgb = color();
-  const y = height * 0.9;
-  const shimmer = config.reducedMotion ? 0.85 : 0.72 + Math.sin(time * 0.00025) * 0.12;
+  const y = height * 0.86;
+  const strength = config.reflection / 100;
+  const shimmer = config.reducedMotion ? 0.82 : 0.7 + Math.sin(time * 0.00022) * 0.13;
   const gradient = ctx.createLinearGradient(0, y, 0, height);
-  gradient.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
-  gradient.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (0.04 * config.reflection / 100 * shimmer) + ')');
+  gradient.addColorStop(0, 'rgba(' + rgb.join(',') + ',0)');
+  gradient.addColorStop(0.42, 'rgba(' + rgb.join(',') + ',' + (0.018 * strength) + ')');
+  gradient.addColorStop(1, 'rgba(' + rgb.join(',') + ',' + (0.065 * strength * shimmer) + ')');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, y, width, height - y);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const ripples = config.performanceMode ? 5 : 10;
+  for (let i = 0; i < ripples; i += 1) {
+    const progress = i / ripples;
+    const lineY = y + 8 + progress * (height - y - 12);
+    const drift = Math.sin(time * 0.00018 + i * 1.4) * 42;
+    const lineWidth = width * (0.12 + (i % 4) * 0.06);
+    const x = width * ((i * 0.173 + 0.08) % 0.82) + drift;
+    const alpha = (0.035 + (i % 3) * 0.012) * strength * shimmer;
+    ctx.strokeStyle = 'rgba(' + rgb.join(',') + ',' + alpha + ')';
+    ctx.lineWidth = i % 3 === 0 ? 1.2 : 0.65;
+    ctx.beginPath();
+    ctx.moveTo(x, lineY);
+    ctx.quadraticCurveTo(x + lineWidth * 0.48, lineY + Math.sin(time * 0.00025 + i) * 2, x + lineWidth, lineY - 0.8);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawFps(time) {
