@@ -245,7 +245,7 @@ ipcMain.handle('settings:update', (_event, patch) => {
   }
   persistSettings();
   sendSettings();
-  return settings;
+  return displayId ? { ...settings, ...(settings.displayProfiles?.[String(displayId)] || {}) } : settings;
 });
 
 ipcMain.handle('displays:list', () => screen.getAllDisplays().map((display, index) => ({ id: String(display.id), label: 'Monitor ' + (index + 1) + ' · ' + display.bounds.width + '×' + display.bounds.height })));
