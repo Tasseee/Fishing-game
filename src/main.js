@@ -23,7 +23,7 @@ const DEFAULTS = Object.freeze({
   performanceMode: false, showFps: true, displayProfiles: {}
 });
 
-const BOOLEAN_KEYS = new Set(['enabled', 'showGlow', 'showReflections', 'reducedMotion', 'startWithWindows', 'windowFog', 'aurora', 'stars', 'autoDayNight', 'performanceMode', 'showFps']);
+const BOOLEAN_KEYS = new Set(['enabled', 'showGlow', 'showReflections', 'reducedMotion', 'startWithWindows', 'windowFog', 'aurora', 'stars', 'autoDayNight', 'performanceMode', 'showFps', 'fireflies', 'shootingStars', 'driftingClouds']);
 const NUMBER_KEYS = new Set(['density', 'speed', 'flakeSize', 'glow', 'reflection', 'wind']);
 const MODES = new Set(['snow', 'rain', 'mix', 'glow', 'off']);
 const THEMES = new Set(['midnight', 'candle', 'frost', 'lavender']);
