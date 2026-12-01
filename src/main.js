@@ -82,12 +82,13 @@ function overlayVisible() {
 }
 
 function sendSettings() {
-  for (const win of overlayWindows.values()) {
+  for (const [id, win] of overlayWindows.entries()) {
     if (win.isDestroyed()) continue;
-    if (overlayVisible()) win.showInactive();
+    const effective = { ...settings, ...(settings.displayProfiles?.[id] || {}) };
+    if (effective.enabled && effective.mode !== 'off') win.showInactive();
     else win.hide();
     if (win.webContents && !win.webContents.isDestroyed()) {
-      win.webContents.send('overlay:settings', { ...settings, ...(settings.displayProfiles?.[id] || {}), displayId: id });
+      win.webContents.send('overlay:settings', { ...effective, displayId: id });
     }
   }
   if (settingsWindow && !settingsWindow.isDestroyed() && !settingsWindow.webContents.isDestroyed()) {
