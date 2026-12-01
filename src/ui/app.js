@@ -78,10 +78,23 @@ async function patch(values, message) {
   if (message) toast(message);
 }
 
+function animatePreview() {
+  const canvas = $('#previewCanvas'); if (!canvas) return;
+  const ctx = canvas.getContext('2d'); const rect = canvas.getBoundingClientRect();
+  const w = Math.max(1, rect.width), h = Math.max(1, rect.height); const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) { canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr); }
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+  const now=performance.now();
+  if (settings.aurora) { const g=ctx.createRadialGradient(w*.62+Math.sin(now*.0003)*w*.12,h*.2,0,w*.62,h*.2,w*.5);g.addColorStop(0,'rgba(85,210,177,.17)');g.addColorStop(1,'rgba(85,210,177,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h*.7); }
+  const count=Math.min(48,Math.round((settings.density||42)*.42));
+  for(let i=0;i<count;i++){const x=(i*71+Math.sin(now*.0002+i)*13)%w;const y=(i*43+now*(settings.speed||38)*.0004)%h;ctx.globalAlpha=.25+(i%5)*.12;ctx.fillStyle='#d9ecf8';if(settings.mode==='rain'){ctx.fillRect(x,y,1,7);}else{ctx.beginPath();ctx.arc(x,y,1+(i%3)*.6,0,Math.PI*2);ctx.fill();}}
+  ctx.globalAlpha=1; requestAnimationFrame(animatePreview);
+}
+
 function navigate(page) {
   $$('.page').forEach(section => section.classList.toggle('active', section.id === 'page-' + page));
   $$('.nav').forEach(button => button.classList.toggle('active', button.dataset.page === page));
-  const labels = { home: 'Übersicht', weather: 'Wetter', look: 'Aussehen', system: 'System' };
+  const labels = { home: 'Übersicht', weather: 'Wetter', look: 'Aussehen', system: 'System', features: 'Atmosphäre Plus' };
   $('#crumb').textContent = labels[page] || labels.home;
 }
 
@@ -89,6 +102,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     settings = { ...DEFAULTS, ...(await window.cozy.getSettings()) };
     paint();
+    animatePreview();
     const [displays, presets] = await Promise.all([window.cozy.getDisplays(), window.cozy.getPresets()]);
     savedPresets = presets || {};
     const monitor = $('#monitorSelect');
