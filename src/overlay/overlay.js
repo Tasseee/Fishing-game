@@ -1,0 +1,194 @@
+'use strict';
+
+const canvas = document.getElementById('weather');
+const ctx = canvas.getContext('2d', { alpha: true });
+const defaults = {
+  enabled: true, mode: 'snow', theme: 'midnight',
+  density: 42, speed: 38, flakeSize: 48, glow: 34, reflection: 46, wind: 22,
+  showGlow: true, showReflections: true, reducedMotion: false, startWithWindows: false
+};
+const colors = {
+  midnight: [164, 207, 238],
+  candle: [255, 211, 163],
+  frost: [221, 235, 244],
+  lavender: [208, 191, 246]
+};
+let config = { ...defaults };
+let particles = [];
+let width = 0;
+let height = 0;
+let dpr = 1;
+let lastTime = 0;
+let frameHandle = null;
+
+const random = (min, max) => min + Math.random() * (max - min);
+const rgb = () => colors[config.theme] || colors.midnight;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  width = Math.max(1, rect.width);
+  height = Math.max(1, rect.height);
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildParticles();
+}
+
+function buildParticles() {
+  const mode = config.mode;
+  if (mode === 'off') {
+    particles = [];
+    return;
+  }
+  const count = mode === 'glow'
+    ? Math.round(8 + config.density * 0.32)
+    : Math.round(8 + config.density * 1.28);
+  particles = [];
+
+  for (let i = 0; i < count; i += 1) {
+    let rain = mode === 'rain' || (mode === 'mix' && Math.random() < 0.52);
+    if (mode === 'snow' || mode === 'glow') rain = false;
+    const size = rain ? random(0.7, 1.3) : random(1.0, 2.8) * (0.55 + config.flakeSize / 100);
+    particles.push({
+      x: random(0, width),
+      y: random(-height, height),
+      size,
+      speed: rain ? random(220, 470) : random(16, 43),
+      drift: random(-0.3, 0.3),
+      length: rain ? random(9, 22) : 0,
+      alpha: random(0.18, 0.62),
+      phase: random(0, Math.PI * 2),
+      wobble: random(0.2, 1.1),
+      glow: random(0.5, 1),
+      rain
+    });
+  }
+}
+
+function drawAmbientGlow(time) {
+  if (!config.showGlow || config.glow <= 0) return;
+  const [r, g, b] = rgb();
+  const amount = config.glow / 100;
+  const pulse = config.reducedMotion ? 0.68 : 0.58 + Math.sin(time * 0.00028) * 0.1;
+  const spots = [
+    [width * 0.14, height * 0.78, Math.min(width, height) * 0.30],
+    [width * 0.84, height * 0.72, Math.min(width, height) * 0.34],
+    [width * 0.52, height * 0.12, Math.min(width, height) * 0.20]
+  ];
+
+  for (const [x, y, radius] of spots) {
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',' + (amount * 0.055 * pulse) + ')');
+    gradient.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+}
+
+function drawReflections(time) {
+  if (!config.showReflections || config.reflection <= 0) return;
+  const [r, g, b] = rgb();
+  const amount = config.reflection / 100;
+  const y = height * 0.91;
+  const shimmer = config.reducedMotion ? 0.85 : 0.7 + Math.sin(time * 0.00032) * 0.15;
+  const gradient = ctx.createLinearGradient(0, y - height * 0.18, 0, height);
+  gradient.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',0)');
+  gradient.addColorStop(0.72, 'rgba(' + r + ',' + g + ',' + b + ',' + (0.018 * amount * shimmer) + ')');
+  gradient.addColorStop(1, 'rgba(' + r + ',' + g + ',' + b + ',' + (0.04 * amount * shimmer) + ')');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, y - height * 0.18, width, height * 0.18);
+
+  // Stylized atmospheric light streaks; the app never captures the desktop.
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 7; i += 1) {
+    const x = width * ((i * 0.173 + 0.08) % 0.95);
+    const streakWidth = width * (0.035 + (i % 3) * 0.018);
+    const yy = y + Math.sin(i * 2.1 + time * 0.00015) * 7;
+    const alpha = 0.012 * amount * (config.reducedMotion ? 1 : 0.65 + Math.sin(time * 0.0002 + i) * 0.2);
+    ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+    ctx.fillRect(x, yy, streakWidth, 1);
+  }
+  ctx.restore();
+}
+
+function drawParticles(dt, time) {
+  if (config.mode === 'off') return;
+  const [r, g, b] = rgb();
+  for (const particle of particles) {
+    if (!config.reducedMotion) {
+      const speedScale = 0.2 + config.speed / 65;
+      particle.y += particle.speed * speedScale * dt;
+      particle.x += (config.wind / 100 * 18 + particle.drift * 28) * dt;
+      if (!particle.rain && config.wind > 0) {
+        particle.x += Math.sin(time * 0.0006 + particle.phase) * particle.wobble * dt * 5;
+      }
+    } else {
+      particle.y += (particle.rain ? 14 : 1.5) * dt;
+    }
+    if (particle.y > height + 28) {
+      particle.y = -22;
+      particle.x = random(0, width);
+    }
+    if (particle.x > width + 20) particle.x = -20;
+    if (particle.x < -20) particle.x = width + 20;
+
+    ctx.save();
+    if (config.showGlow && config.glow > 0 && !particle.rain) {
+      ctx.shadowBlur = 3 + config.glow * 0.11 * particle.glow;
+      ctx.shadowColor = 'rgba(' + r + ',' + g + ',' + b + ',0.55)';
+    }
+
+    if (particle.rain) {
+      ctx.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (particle.alpha * 0.54) + ')';
+      ctx.lineWidth = particle.size;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(particle.x, particle.y);
+      ctx.lineTo(particle.x - 1.7, particle.y + particle.length);
+      ctx.stroke();
+    } else {
+      const radius = particle.size * (config.mode === 'glow' ? 1.5 : 1);
+      const alpha = particle.alpha * (config.mode === 'glow' ? 0.82 : 1);
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+      ctx.beginPath();
+      ctx.arc(particle.x, particle.y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function render(time) {
+  if (!lastTime) lastTime = time;
+  const dt = Math.min((time - lastTime) / 1000, 0.04);
+  lastTime = time;
+  ctx.clearRect(0, 0, width, height);
+
+  if (config.enabled && config.mode !== 'off') {
+    drawAmbientGlow(time);
+    drawParticles(dt, time);
+    drawReflections(time);
+  }
+  frameHandle = window.requestAnimationFrame(render);
+}
+
+function applySettings(next) {
+  const previous = config;
+  config = { ...defaults, ...(next || {}) };
+  if (
+    previous.mode !== config.mode ||
+    previous.density !== config.density ||
+    previous.theme !== config.theme ||
+    previous.flakeSize !== config.flakeSize ||
+    particles.length === 0
+  ) {
+    buildParticles();
+  }
+}
+
+window.addEventListener('resize', resize);
+window.cozyOverlay.onSettings(applySettings);
+resize();
+frameHandle = window.requestAnimationFrame(render);
