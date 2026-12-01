@@ -15,7 +15,9 @@ A calm Windows desktop overlay for soft snow, window rain, ambient glow and subt
 - Soft aurora curtains, twinkling stars and automatic local-time day/night ambience.
 - Animated live preview in the settings HUD.
 - Save and load named presets locally.
-- Optional FPS counter and a performance mode with fewer particles and a lower canvas scale.
+- Optional FPS counter and a performance mode with fewer particles, capped refresh rate and lower canvas resolution.
+- Optional fireflies, occasional shooting stars and slowly drifting cloud veils.
+- Smoother transitions, glass-like panels, subtle hover feedback and a reduced-motion mode.
 - Saves settings locally in your Windows user profile.
 - No screen recording, screenshots, telemetry or network access at runtime.
 
