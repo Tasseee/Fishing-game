@@ -16,7 +16,8 @@ A calm Windows desktop overlay for soft snow, window rain, ambient glow and subt
 - Animated live preview in the settings HUD.
 - Save and load named presets locally.
 - Optional FPS counter and a performance mode with fewer particles, capped refresh rate and lower canvas resolution.
-- Optional fireflies, occasional shooting stars and slowly drifting cloud veils.
+- Optional fireflies, occasional shooting stars and drifting cloud veils with volumetric shading, soft rim light and parallax depth.
+- Refined atmosphere rendering with glowing crystal snow, luminous rain trails, pearly glass droplets, layered aurora curtains, brighter meteor trails, seasonal petals/leaves and subtle ripple reflections.
 - Automatically shifting sky colors for dawn, daylight, sunset and night.
 - Adjustable parallax depth for layered particle movement.
 - Seasonal particles (spring petals, summer glow motes, autumn leaves and winter sparkles) with Spring Garden, Summer Dusk, Autumn Glow and Winter Cabin quick looks.
