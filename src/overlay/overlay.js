@@ -80,7 +80,7 @@ function buildScene() {
 }
 
 function nightFactor() {
-  if (!config.autoDayNight) return 1;
+  if (!config.autoDayNight && !config.dynamicSky) return 1;
   const now = new Date();
   const hour = now.getHours() + now.getMinutes() / 60;
   if (hour < 6 || hour >= 21) return 1;
@@ -341,6 +341,7 @@ function drawFireflies(time) {
     const y = light.y + Math.cos(time * 0.00017 + light.phase * 1.3) * light.drift * 0.58;
     const pulse = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(time * 0.00115 + light.phase));
     const radius = light.radius * (0.9 + pulse * 1.55);
+    ctx.globalAlpha = 1;
     const halo = ctx.createRadialGradient(x, y, 0, x, y, radius * 7);
     halo.addColorStop(0, 'rgba(213,247,179,' + (0.2 * pulse * light.alpha) + ')');
     halo.addColorStop(0.28, 'rgba(180,235,166,' + (0.08 * pulse * light.alpha) + ')');
@@ -506,47 +507,74 @@ function drawSeasonalParticles(dt, time) {
     if (item.y > height + 18) { item.y = -18; item.x = random(0, width); }
     if (item.x > width + 15) item.x = -15;
     if (item.x < -15) item.x = width + 15;
+
     const depthScale = 0.55 + item.depth * 0.85;
     const size = item.size * depthScale;
-    const sway = Math.sin(time * 0.0002 + item.phase) * (config.parallax / 100) * (item.depth - 0.5) * 15;
+    const sway = Math.sin(time * 0.0002 + item.phase) * (config.parallax / 100) * (item.depth - 0.5) * 18;
+    const shimmer = 0.75 + 0.25 * Math.sin(time * 0.001 + item.phase);
     ctx.save();
     ctx.translate(item.x + sway, item.y);
     ctx.rotate(item.rotation);
-    ctx.globalAlpha = 0.22 + item.depth * 0.38;
+    ctx.globalAlpha = (0.18 + item.depth * 0.42) * shimmer;
+
     if (season === 'spring') {
-      ctx.fillStyle = 'rgba(248,180,202,0.82)';
+      const petal = ctx.createLinearGradient(-size, -size, size, size);
+      petal.addColorStop(0, 'rgba(255,224,237,0.96)');
+      petal.addColorStop(0.52, 'rgba(245,166,196,0.9)');
+      petal.addColorStop(1, 'rgba(215,130,174,0.76)');
+      ctx.fillStyle = petal;
       ctx.beginPath();
-      ctx.moveTo(0, -size * 1.5);
-      ctx.bezierCurveTo(size * 1.1, -size * 0.7, size * 1.1, size * 0.8, 0, size * 1.35);
-      ctx.bezierCurveTo(-size * 0.9, size * 0.55, -size * 1.0, -size * 0.7, 0, -size * 1.5);
+      ctx.moveTo(0, -size * 1.65);
+      ctx.bezierCurveTo(size * 1.3, -size * 1.05, size * 1.05, size * 0.58, 0, size * 1.45);
+      ctx.bezierCurveTo(-size * 1.1, size * 0.65, -size * 1.25, -size * 0.9, 0, -size * 1.65);
       ctx.fill();
-    } else if (season === 'autumn') {
-      ctx.fillStyle = 'rgba(232,157,83,0.86)';
-      ctx.beginPath();
-      ctx.moveTo(0, -size * 1.7);
-      ctx.quadraticCurveTo(size * 1.9, -size * 0.25, 0, size * 1.7);
-      ctx.quadraticCurveTo(-size * 1.7, size * 0.15, 0, -size * 1.7);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,219,153,0.48)';
+      ctx.strokeStyle = 'rgba(255,239,247,0.48)';
       ctx.lineWidth = 0.55;
-      ctx.beginPath(); ctx.moveTo(0, -size * 1.25); ctx.lineTo(0, size * 1.3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -size); ctx.quadraticCurveTo(size * 0.1, 0, 0, size * 1.1); ctx.stroke();
+    } else if (season === 'autumn') {
+      const leaf = ctx.createLinearGradient(-size, -size, size, size);
+      leaf.addColorStop(0, 'rgba(255,206,125,0.98)');
+      leaf.addColorStop(0.5, 'rgba(228,135,63,0.92)');
+      leaf.addColorStop(1, 'rgba(160,88,51,0.82)');
+      ctx.fillStyle = leaf;
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 1.8);
+      ctx.bezierCurveTo(size * 1.55, -size * 0.8, size * 1.55, size * 0.7, 0, size * 1.7);
+      ctx.bezierCurveTo(-size * 1.45, size * 0.65, -size * 1.4, -size * 0.9, 0, -size * 1.8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,224,169,0.62)';
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 1.45); ctx.lineTo(0, size * 1.42);
+      ctx.moveTo(0, -size * 0.25); ctx.lineTo(size * 0.72, -size * 0.62);
+      ctx.moveTo(0, size * 0.35); ctx.lineTo(-size * 0.7, size * 0.02);
+      ctx.stroke();
     } else if (season === 'summer') {
-      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 3);
-      glow.addColorStop(0, 'rgba(255,229,157,0.8)');
+      const radius = size * (2.1 + shimmer);
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+      glow.addColorStop(0, 'rgba(255,250,209,0.94)');
+      glow.addColorStop(0.16, 'rgba(255,220,145,0.54)');
       glow.addColorStop(1, 'rgba(255,204,120,0)');
       ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(0, 0, size * 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,238,183,0.8)';
-      ctx.beginPath(); ctx.arc(0, 0, Math.max(0.7, size * 0.35), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,250,220,0.88)';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(0.7, size * 0.27), 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.strokeStyle = 'rgba(202,232,255,0.72)';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = 'rgba(218,240,255,0.86)';
+      ctx.lineWidth = Math.max(0.55, item.depth * 0.85);
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-size, 0); ctx.lineTo(size, 0);
-      ctx.moveTo(0, -size); ctx.lineTo(0, size);
-      ctx.moveTo(-size * 0.58, -size * 0.58); ctx.lineTo(size * 0.58, size * 0.58);
-      ctx.moveTo(size * 0.58, -size * 0.58); ctx.lineTo(-size * 0.58, size * 0.58);
+      for (let arm = 0; arm < 6; arm += 1) {
+        const angle = arm * Math.PI / 3;
+        const x = Math.cos(angle) * size * 1.55;
+        const y = Math.sin(angle) * size * 1.55;
+        ctx.moveTo(0, 0); ctx.lineTo(x, y);
+        ctx.moveTo(x * 0.62, y * 0.62);
+        ctx.lineTo(x * 0.86 + Math.cos(angle + 0.58) * size * 0.34, y * 0.86 + Math.sin(angle + 0.58) * size * 0.34);
+      }
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.74)';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(0.65, size * 0.16), 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
