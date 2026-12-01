@@ -38,4 +38,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .toast{backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.24)}
 body.reduced-motion *,body.reduced-motion *:before,body.reduced-motion *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.season-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:15px}
+.season-preset{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:84px;padding:11px;background:linear-gradient(145deg,#172735,#111d27);border:1px solid #2a4050;border-radius:9px;color:#e4edf4;text-align:left;cursor:pointer;transition:transform .25s var(--ease-cozy),border-color .25s ease,box-shadow .25s ease}
+.season-preset>span{font-size:17px;color:#bcd8e9}
+.season-preset b{font-size:10px}
+.season-preset small{font-size:9px;color:#8da2b5;line-height:1.35}
+.season-preset:hover{transform:translateY(-2px);border-color:#7292a9;box-shadow:0 8px 20px rgba(0,0,0,.18),0 0 18px rgba(126,176,207,.07)}
+.season-preset:focus-visible{outline:2px solid rgba(172,211,238,.8);outline-offset:3px}
+@media(max-width:950px){.season-presets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:950px){.main{padding-left:20px;padding-right:20px}.page-heading h1{font-size:24px}}
