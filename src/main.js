@@ -18,10 +18,12 @@ const DEFAULTS = Object.freeze({
   showGlow: true,
   showReflections: true,
   reducedMotion: false,
-  startWithWindows: false
+  startWithWindows: false,
+  windowFog: true, aurora: true, stars: true, autoDayNight: false,
+  performanceMode: false, showFps: true, displayProfiles: {}
 });
 
-const BOOLEAN_KEYS = new Set(['enabled', 'showGlow', 'showReflections', 'reducedMotion', 'startWithWindows']);
+const BOOLEAN_KEYS = new Set(['enabled', 'showGlow', 'showReflections', 'reducedMotion', 'startWithWindows', 'windowFog', 'aurora', 'stars', 'autoDayNight', 'performanceMode', 'showFps']);
 const NUMBER_KEYS = new Set(['density', 'speed', 'flakeSize', 'glow', 'reflection', 'wind']);
 const MODES = new Set(['snow', 'rain', 'mix', 'glow', 'off']);
 const THEMES = new Set(['midnight', 'candle', 'frost', 'lavender']);
@@ -51,6 +53,9 @@ function sanitize(input) {
       if (Number.isFinite(number)) clean[key] = Math.max(0, Math.min(100, Math.round(number)));
     } else if (key === 'mode' && MODES.has(value)) clean.mode = value;
     else if (key === 'theme' && THEMES.has(value)) clean.theme = value;
+  }
+  if (input.displayProfiles && typeof input.displayProfiles === 'object') {
+    clean.displayProfiles = Object.fromEntries(Object.entries(input.displayProfiles).slice(0, 12).map(([id, profile]) => [String(id), sanitize({ ...DEFAULTS, ...profile, displayProfiles: {} })]));
   }
   return clean;
 }
@@ -82,7 +87,7 @@ function sendSettings() {
     if (overlayVisible()) win.showInactive();
     else win.hide();
     if (win.webContents && !win.webContents.isDestroyed()) {
-      win.webContents.send('overlay:settings', settings);
+      win.webContents.send('overlay:settings', { ...settings, ...(settings.displayProfiles?.[id] || {}), displayId: id });
     }
   }
   if (settingsWindow && !settingsWindow.isDestroyed() && !settingsWindow.webContents.isDestroyed()) {
@@ -124,7 +129,7 @@ function createOverlay(display) {
   win.loadFile(path.join(__dirname, 'overlay', 'index.html'));
   win.webContents.once('did-finish-load', () => {
     if (win.isDestroyed()) return;
-    win.webContents.send('overlay:settings', settings);
+    win.webContents.send('overlay:settings', { ...settings, ...(settings.displayProfiles?.[id] || {}), displayId: id });
     if (overlayVisible()) win.showInactive();
   });
   win.on('closed', () => overlayWindows.delete(id));
@@ -225,7 +230,16 @@ function createTray() {
 ipcMain.handle('settings:get', () => settings);
 
 ipcMain.handle('settings:update', (_event, patch) => {
-  settings = sanitize({ ...settings, ...(patch && typeof patch === 'object' ? patch : {}) });
+  const incoming = patch && typeof patch === 'object' ? { ...patch } : {};
+  const displayId = incoming._displayId;
+  delete incoming._displayId;
+  if (displayId && incoming._profile && typeof incoming._profile === 'object') {
+    const profilePatch = { ...incoming._profile }; delete incoming._profile;
+    settings.displayProfiles = { ...(settings.displayProfiles || {}), [String(displayId)]: sanitize({ ...settings, ...(settings.displayProfiles?.[String(displayId)] || {}), ...profilePatch, displayProfiles: {} }) };
+  } else {
+    delete incoming._profile;
+    settings = sanitize({ ...settings, ...incoming });
+  }
   if (process.platform === 'win32') {
     app.setLoginItemSettings({ openAtLogin: settings.startWithWindows });
   }
@@ -234,6 +248,22 @@ ipcMain.handle('settings:update', (_event, patch) => {
   return settings;
 });
 
+ipcMain.handle('displays:list', () => screen.getAllDisplays().map((display, index) => ({ id: String(display.id), label: 'Monitor ' + (index + 1) + ' · ' + display.bounds.width + '×' + display.bounds.height })));
+ipcMain.handle('presets:get', () => {
+  try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'presets.json'), 'utf8')); } catch { return {}; }
+});
+ipcMain.handle('presets:save', (_event, name, preset) => {
+  const file = path.join(app.getPath('userData'), 'presets.json');
+  let presets = {}; try { presets = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  const safeName = String(name || '').trim().slice(0, 32);
+  if (!safeName) return presets;
+  const clean = sanitize(preset);
+  delete clean.displayProfiles;
+  presets[safeName] = clean;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(presets, null, 2), 'utf8');
+  return presets;
+});
 ipcMain.handle('overlay:toggle', () => {
   settings.enabled = !settings.enabled;
   persistSettings();
