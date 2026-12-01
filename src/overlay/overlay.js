@@ -6,7 +6,8 @@ const defaults = {
   enabled: true, mode: 'snow', theme: 'midnight', density: 42, speed: 38,
   flakeSize: 48, glow: 34, reflection: 46, wind: 22, showGlow: true,
   showReflections: true, reducedMotion: false, windowFog: true, aurora: true,
-  stars: true, autoDayNight: false, performanceMode: false, showFps: true,
+  stars: true, autoDayNight: false, dynamicSky: true, seasonalEffects: true,
+  season: 'auto', parallax: 65, performanceMode: false, showFps: true,
   fireflies: true, shootingStars: true, driftingClouds: true
 };
 const palette = {
@@ -18,7 +19,7 @@ const color = () => palette[config.theme] || palette.midnight;
 
 let config = { ...defaults };
 let width = 1, height = 1, dpr = 1;
-let particles = [], stars = [], fireflies = [], clouds = [], glassDrops = [], meteors = [];
+let particles = [], stars = [], fireflies = [], seasonalParticles = [], clouds = [], glassDrops = [], meteors = [];
 let lastTime = 0, lastFrame = 0, fps = 0, fpsFrames = 0, fpsStart = 0;
 let rafId = 0, nextMeteor = 0;
 
@@ -58,6 +59,12 @@ function buildScene() {
     radius: random(1.3, 3.2), phase: random(0, 6.28),
     drift: random(6, 28), alpha: random(0.25, 0.7)
   }));
+  const seasonCount = eco ? 7 : 15;
+  seasonalParticles = Array.from({ length: seasonCount }, () => ({
+    x: random(0, width), y: random(0, height), depth: Math.random(),
+    size: random(2, 5), speed: random(5, 15), phase: random(0, 6.28),
+    rotation: random(0, 6.28), spin: random(-0.45, 0.45)
+  }));
   clouds = Array.from({ length: eco ? 3 : 5 }, (_, i) => ({
     x: width * (i / 4) + random(-60, 60), y: height * random(0.12, 0.55),
     scale: random(0.7, 1.5), speed: random(2, 7), phase: random(0, 6.28)
@@ -78,6 +85,51 @@ function nightFactor() {
   if (hour < 8) return (8 - hour) / 2;
   if (hour < 18) return 0;
   return (hour - 18) / 3;
+}
+
+function activeSeason() {
+  if (['spring', 'summer', 'autumn', 'winter'].includes(config.season)) return config.season;
+  const month = new Date().getMonth();
+  if (month >= 2 && month <= 4) return 'spring';
+  if (month >= 5 && month <= 7) return 'summer';
+  if (month >= 8 && month <= 10) return 'autumn';
+  return 'winter';
+}
+
+function drawDynamicSky(time) {
+  if (!config.dynamicSky) return;
+  const now = new Date();
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const season = activeSeason();
+  let top, horizon, strength;
+  if (hour < 5 || hour >= 21) {
+    top = [29, 43, 76]; horizon = [87, 83, 139]; strength = 0.105;
+  } else if (hour < 8) {
+    top = [103, 105, 154]; horizon = [232, 164, 151]; strength = 0.09;
+  } else if (hour < 17) {
+    top = [104, 164, 202]; horizon = [174, 207, 220]; strength = 0.052;
+  } else if (hour < 21) {
+    top = [102, 91, 145]; horizon = [235, 153, 125]; strength = 0.095;
+  } else {
+    top = [29, 43, 76]; horizon = [87, 83, 139]; strength = 0.105;
+  }
+  const seasonalTint = {
+    spring: [13, 9, 17], summer: [15, 13, 0],
+    autumn: [22, 10, -5], winter: [-7, 4, 17]
+  }[season];
+  const pulse = config.reducedMotion ? 0 : Math.sin(time * 0.00008) * 2;
+  const tint = value => Math.max(0, Math.min(255, Math.round(value)));
+  const a = top.map((v, i) => tint(v + seasonalTint[i] + pulse));
+  const b = horizon.map((v, i) => tint(v + seasonalTint[i] + pulse));
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const sky = ctx.createLinearGradient(0, 0, 0, height * 0.78);
+  sky.addColorStop(0, 'rgba(' + a.join(',') + ',' + strength + ')');
+  sky.addColorStop(0.62, 'rgba(' + b.join(',') + ',' + (strength * 0.62) + ')');
+  sky.addColorStop(1, 'rgba(' + b.join(',') + ',0)');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, width, height * 0.78);
+  ctx.restore();
 }
 
 function drawAurora(time, night) {
@@ -236,8 +288,11 @@ function drawParticles(dt, time) {
     if (particle.x < -20) particle.x = width + 20;
 
     ctx.save();
-    ctx.globalAlpha = particle.alpha;
-    ctx.translate(particle.x, particle.y);
+    const parallax = (config.parallax / 100) * (config.reducedMotion ? 0.18 : 1);
+    const offsetX = Math.sin(time * 0.00015 + particle.phase) * (particle.depth - 0.5) * 34 * parallax;
+    const offsetY = Math.cos(time * 0.00012 + particle.phase) * (particle.depth - 0.5) * 10 * parallax;
+    ctx.globalAlpha = particle.alpha * (0.62 + particle.depth * 0.48);
+    ctx.translate(particle.x + offsetX, particle.y + offsetY);
     if (particle.snow) {
       ctx.rotate(particle.rotation);
       const size = particle.size * (0.95 + config.flakeSize / 100 * 1.55);
@@ -276,6 +331,66 @@ function drawParticles(dt, time) {
     }
     ctx.restore();
   }
+}
+
+function drawSeasonalParticles(dt, time) {
+  if (!config.seasonalEffects || config.mode === 'off') return;
+  const season = activeSeason();
+  const reduced = config.reducedMotion ? 0.2 : 1;
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (const item of seasonalParticles) {
+    item.y += item.speed * dt * reduced;
+    item.x += (Math.sin(time * 0.00017 + item.phase) * 5 + config.wind * 0.025) * dt * reduced;
+    item.rotation += item.spin * dt * reduced;
+    if (item.y > height + 18) { item.y = -18; item.x = random(0, width); }
+    if (item.x > width + 15) item.x = -15;
+    if (item.x < -15) item.x = width + 15;
+    const depthScale = 0.55 + item.depth * 0.85;
+    const size = item.size * depthScale;
+    const sway = Math.sin(time * 0.0002 + item.phase) * (config.parallax / 100) * (item.depth - 0.5) * 15;
+    ctx.save();
+    ctx.translate(item.x + sway, item.y);
+    ctx.rotate(item.rotation);
+    ctx.globalAlpha = 0.22 + item.depth * 0.38;
+    if (season === 'spring') {
+      ctx.fillStyle = 'rgba(248,180,202,0.82)';
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 1.5);
+      ctx.bezierCurveTo(size * 1.1, -size * 0.7, size * 1.1, size * 0.8, 0, size * 1.35);
+      ctx.bezierCurveTo(-size * 0.9, size * 0.55, -size * 1.0, -size * 0.7, 0, -size * 1.5);
+      ctx.fill();
+    } else if (season === 'autumn') {
+      ctx.fillStyle = 'rgba(232,157,83,0.86)';
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 1.7);
+      ctx.quadraticCurveTo(size * 1.9, -size * 0.25, 0, size * 1.7);
+      ctx.quadraticCurveTo(-size * 1.7, size * 0.15, 0, -size * 1.7);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,219,153,0.48)';
+      ctx.lineWidth = 0.55;
+      ctx.beginPath(); ctx.moveTo(0, -size * 1.25); ctx.lineTo(0, size * 1.3); ctx.stroke();
+    } else if (season === 'summer') {
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, size * 3);
+      glow.addColorStop(0, 'rgba(255,229,157,0.8)');
+      glow.addColorStop(1, 'rgba(255,204,120,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, size * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,238,183,0.8)';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(0.7, size * 0.35), 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(202,232,255,0.72)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(-size, 0); ctx.lineTo(size, 0);
+      ctx.moveTo(0, -size); ctx.lineTo(0, size);
+      ctx.moveTo(-size * 0.58, -size * 0.58); ctx.lineTo(size * 0.58, size * 0.58);
+      ctx.moveTo(size * 0.58, -size * 0.58); ctx.lineTo(-size * 0.58, size * 0.58);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function drawAmbientGlow(time) {
@@ -339,6 +454,7 @@ function render(time) {
   ctx.clearRect(0, 0, width, height);
   if (config.enabled && config.mode !== 'off') {
     const night = nightFactor();
+    drawDynamicSky(time);
     drawClouds(time, dt);
     drawAurora(time, night);
     drawStars(time, night);
@@ -346,6 +462,7 @@ function render(time) {
     drawGlass(dt);
     drawAmbientGlow(time);
     drawParticles(dt, time);
+    drawSeasonalParticles(dt, time);
     drawFireflies(time);
     drawReflections(time);
   }
@@ -359,6 +476,8 @@ function applySettings(next) {
   const rebuild = previous.mode !== config.mode ||
     previous.density !== config.density ||
     previous.flakeSize !== config.flakeSize ||
+    previous.season !== config.season ||
+    previous.seasonalEffects !== config.seasonalEffects ||
     previous.performanceMode !== config.performanceMode;
   if (previous.performanceMode !== config.performanceMode) resize();
   else if (rebuild) buildScene();
