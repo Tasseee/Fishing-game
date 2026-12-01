@@ -429,43 +429,65 @@ function drawParticles(dt, time) {
     const parallax = (config.parallax / 100) * (config.reducedMotion ? 0.18 : 1);
     const offsetX = Math.sin(time * 0.00015 + particle.phase) * (particle.depth - 0.5) * 34 * parallax;
     const offsetY = Math.cos(time * 0.00012 + particle.phase) * (particle.depth - 0.5) * 10 * parallax;
-    ctx.globalAlpha = particle.alpha * (0.62 + particle.depth * 0.48);
+    const sparkle = 0.78 + 0.22 * Math.sin(time * 0.0012 + particle.phase);
+    ctx.globalAlpha = particle.alpha * (0.58 + particle.depth * 0.5);
     ctx.translate(particle.x + offsetX, particle.y + offsetY);
+
     if (particle.snow) {
-      ctx.rotate(particle.rotation);
       const size = particle.size * (0.95 + config.flakeSize / 100 * 1.55);
-      ctx.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.92)';
-      ctx.lineWidth = Math.max(0.55, particle.depth * 1.15);
+      const haloRadius = size * (2.4 + particle.depth * 1.7);
+      if (particle.depth > 0.18) {
+        const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, haloRadius);
+        halo.addColorStop(0, 'rgba(' + rgb.join(',') + ',' + (0.14 * particle.depth * sparkle) + ')');
+        halo.addColorStop(0.42, 'rgba(' + rgb.join(',') + ',' + (0.045 * particle.depth) + ')');
+        halo.addColorStop(1, 'rgba(' + rgb.join(',') + ',0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(0, 0, haloRadius, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.rotate(particle.rotation);
+      ctx.strokeStyle = 'rgba(' + rgb.join(',') + ',' + (0.62 + sparkle * 0.34) + ')';
+      ctx.lineWidth = Math.max(0.5, particle.depth * 1.2);
       ctx.lineCap = 'round';
       ctx.beginPath();
       for (let arm = 0; arm < 6; arm += 1) {
         const angle = arm * Math.PI / 3;
         const x = Math.cos(angle) * size;
         const y = Math.sin(angle) * size;
-        ctx.moveTo(0, 0); ctx.lineTo(x, y);
-        ctx.moveTo(x * 0.58, y * 0.58);
-        ctx.lineTo(x * 0.88 + Math.cos(angle + 0.55) * size * 0.24, y * 0.88 + Math.sin(angle + 0.55) * size * 0.24);
-        ctx.moveTo(x * 0.58, y * 0.58);
-        ctx.lineTo(x * 0.88 + Math.cos(angle - 0.55) * size * 0.24, y * 0.88 + Math.sin(angle - 0.55) * size * 0.24);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(x, y);
+        ctx.moveTo(x * 0.56, y * 0.56);
+        ctx.lineTo(x * 0.86 + Math.cos(angle + 0.55) * size * 0.24, y * 0.86 + Math.sin(angle + 0.55) * size * 0.24);
+        ctx.moveTo(x * 0.56, y * 0.56);
+        ctx.lineTo(x * 0.86 + Math.cos(angle - 0.55) * size * 0.24, y * 0.86 + Math.sin(angle - 0.55) * size * 0.24);
       }
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.22 + particle.depth * 0.35) + ')';
+      ctx.beginPath(); ctx.arc(0, 0, Math.max(0.45, size * 0.12), 0, Math.PI * 2); ctx.fill();
     } else if (particle.rain) {
-      ctx.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.48)';
-      ctx.lineWidth = Math.max(0.8, particle.size);
+      const lean = config.wind / 100 * 5.5;
+      const rainGradient = ctx.createLinearGradient(lean, 0, -lean * 0.3, particle.trail);
+      rainGradient.addColorStop(0, 'rgba(230,246,255,0)');
+      rainGradient.addColorStop(0.28, 'rgba(' + rgb.join(',') + ',0.34)');
+      rainGradient.addColorStop(0.78, 'rgba(215,239,252,0.52)');
+      rainGradient.addColorStop(1, 'rgba(215,239,252,0)');
+      ctx.strokeStyle = rainGradient;
+      ctx.lineWidth = Math.max(0.75, particle.size * (0.62 + particle.depth * 0.55));
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(-2, particle.trail * 0.35, 1, particle.trail * 0.72, 0, particle.trail);
+      ctx.moveTo(lean, 0);
+      ctx.bezierCurveTo(-lean, particle.trail * 0.34, lean * 0.5, particle.trail * 0.7, -lean * 0.2, particle.trail);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(225,242,252,0.34)';
-      ctx.beginPath();
-      ctx.arc(-0.5, 1, particle.size * 0.65, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = 'rgba(239,249,255,' + (0.12 + particle.depth * 0.22) + ')';
+      ctx.beginPath(); ctx.ellipse(lean, 1, particle.size * 0.48, particle.size * 0.85, -0.2, 0, Math.PI * 2); ctx.fill();
     } else {
-      ctx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.68)';
-      ctx.beginPath();
-      ctx.arc(0, 0, particle.size, 0, Math.PI * 2);
-      ctx.fill();
+      const radius = particle.size * (0.86 + particle.depth * 0.3);
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 3.2);
+      glow.addColorStop(0, 'rgba(' + rgb.join(',') + ',' + (0.27 * sparkle) + ')');
+      glow.addColorStop(1, 'rgba(' + rgb.join(',') + ',0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, radius * 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(' + rgb.join(',') + ',0.76)';
+      ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
