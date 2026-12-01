@@ -20,13 +20,15 @@ const DEFAULTS = Object.freeze({
   reducedMotion: false,
   startWithWindows: false,
   windowFog: true, aurora: true, stars: true, autoDayNight: false,
+  dynamicSky: true, seasonalEffects: true, season: 'auto', parallax: 65,
   performanceMode: false, showFps: true, displayProfiles: {}
 });
 
-const BOOLEAN_KEYS = new Set(['enabled', 'showGlow', 'showReflections', 'reducedMotion', 'startWithWindows', 'windowFog', 'aurora', 'stars', 'autoDayNight', 'performanceMode', 'showFps', 'fireflies', 'shootingStars', 'driftingClouds']);
-const NUMBER_KEYS = new Set(['density', 'speed', 'flakeSize', 'glow', 'reflection', 'wind']);
+const BOOLEAN_KEYS = new Set(['enabled', 'showGlow', 'showReflections', 'reducedMotion', 'startWithWindows', 'windowFog', 'aurora', 'stars', 'autoDayNight', 'dynamicSky', 'seasonalEffects', 'performanceMode', 'showFps', 'fireflies', 'shootingStars', 'driftingClouds']);
+const NUMBER_KEYS = new Set(['density', 'speed', 'flakeSize', 'glow', 'reflection', 'wind', 'parallax']);
 const MODES = new Set(['snow', 'rain', 'mix', 'glow', 'off']);
 const THEMES = new Set(['midnight', 'candle', 'frost', 'lavender']);
+const SEASONS = new Set(['auto', 'spring', 'summer', 'autumn', 'winter']);
 
 let settings = { ...DEFAULTS };
 let settingsWindow = null;
@@ -53,6 +55,7 @@ function sanitize(input) {
       if (Number.isFinite(number)) clean[key] = Math.max(0, Math.min(100, Math.round(number)));
     } else if (key === 'mode' && MODES.has(value)) clean.mode = value;
     else if (key === 'theme' && THEMES.has(value)) clean.theme = value;
+    else if (key === 'season' && SEASONS.has(value)) clean.season = value;
   }
   if (input.displayProfiles && typeof input.displayProfiles === 'object') {
     clean.displayProfiles = Object.fromEntries(Object.entries(input.displayProfiles).slice(0, 12).map(([id, profile]) => [String(id), sanitize({ ...DEFAULTS, ...profile, displayProfiles: {} })]));
