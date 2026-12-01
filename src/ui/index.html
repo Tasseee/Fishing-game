@@ -16,6 +16,7 @@
       <button class="nav" data-page="weather"><span>❄</span> Wetter</button>
       <button class="nav" data-page="look"><span>◌</span> Aussehen</button>
       <button class="nav" data-page="system"><span>⚙</span> System</button>
+      <button class="nav" data-page="features"><span>✧</span> Atmosphäre Plus</button>
       <div class="sidebar-bottom">
         <div class="status-box"><i id="statusDot"></i><div><b id="statusText">Overlay aktiv</b><small>läuft im Hintergrund</small></div></div>
         <div class="version">COZY WEATHER · 1.0.0</div>
@@ -107,6 +108,24 @@
           <div class="toggle-row"><div><b>Weniger Bewegung</b><small>Reduziert die Bewegung der Animationen</small></div><label class="switch"><input id="reducedMotion" data-key="reducedMotion" type="checkbox"><i></i></label></div>
         </div>
         <div class="panel about"><div class="about-icon">✧</div><div><h3>Cozy Weather</h3><p>Eine kleine Desktop-Atmosphäre. Läuft im Hintergrund und bleibt über das Tray-Symbol erreichbar.</p><small>Version 1.0.0 · Node.js + Electron</small></div></div>
+      </section>
+      <section class="page" id="page-features">
+        <div class="page-heading"><div class="eyebrow">04 / NIGHT & DETAILS</div><h1>Atmosphäre Plus</h1><p>Mehr Tiefe, kleine Details und Kontrolle über mehrere Bildschirme.</p></div>
+        <div class="panel"><div class="panel-head"><div><h3>Neue Effekte</h3><p>Fensterstimmung, Polarlicht und Nachtfunken.</p></div></div>
+          <div class="toggle-row"><div><b>Fensterbeschlag & Tropfen</b><small>Feiner Glasnebel und kleine Wasserläufe</small></div><label class="switch"><input data-key="windowFog" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Aurora</b><small>Sanfte Polarlicht-Schleier</small></div><label class="switch"><input data-key="aurora" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Sternenhimmel</b><small>Dezent funkelnde Sterne in der Nacht</small></div><label class="switch"><input data-key="stars" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Automatischer Tag-Nacht-Modus</b><small>Effekte passen sich an die lokale Uhrzeit an</small></div><label class="switch"><input data-key="autoDayNight" type="checkbox"><i></i></label></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Performance</h3><p>FPS-Anzeige und reduzierte Partikel für schwächere PCs.</p></div></div>
+          <div class="toggle-row"><div><b>FPS-Anzeige</b><small>Bildrate dezent am Overlay-Rand</small></div><label class="switch"><input data-key="showFps" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Performance-Modus</b><small>Weniger Partikel und geringere Render-Auflösung</small></div><label class="switch"><input data-key="performanceMode" type="checkbox"><i></i></label></div>
+        </div>
+        <div class="panel"><div class="panel-head"><div><h3>Presets & Monitore</h3><p>Eigene Looks speichern oder je Bildschirm getrennt einstellen.</p></div></div>
+          <div class="range-row"><div><b>Aktiver Monitor</b><small>„Alle Monitore“ nutzt die gemeinsamen Einstellungen.</small></div><select id="monitorSelect"><option value="all">Alle Monitore</option></select></div>
+          <div class="range-row"><div><b>Preset speichern</b><small>Deine aktuelle Atmosphäre lokal sichern.</small></div><div class="range"><input id="presetName" type="text" maxlength="32" placeholder="z. B. Winterabend"><button id="savePreset" class="quick-toggle">Speichern</button></div></div>
+          <div class="range-row"><div><b>Preset laden</b><small>Gespeicherten Look übernehmen.</small></div><div class="range"><select id="presetSelect"><option value="">Preset wählen …</option></select><button id="loadPreset" class="quick-toggle">Laden</button></div></div>
+        </div>
       </section>
       <footer class="footer"><span>Made for calm moments.</span><span>SETTINGS SAVE AUTOMATICALLY</span></footer>
     </main>
