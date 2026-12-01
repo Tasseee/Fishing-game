@@ -120,6 +120,18 @@
           <div class="toggle-row"><div><b>Wolkenschleier</b><small>Langsame, weiche Wolkenbewegung</small></div><label class="switch"><input data-key="driftingClouds" type="checkbox"><i></i></label></div>
           <div class="toggle-row"><div><b>Automatischer Tag-Nacht-Modus</b><small>Effekte passen sich an die lokale Uhrzeit an</small></div><label class="switch"><input data-key="autoDayNight" type="checkbox"><i></i></label></div>
         </div>
+        <div class="panel"><div class="panel-head"><div><h3>Himmel & Jahreszeiten</h3><p>Weiche Farbübergänge und saisonale Details für deine Desktop-Stimmung.</p></div><span class="tag">SEASONAL MOOD</span></div>
+          <div class="toggle-row"><div><b>Dynamische Himmelsfarben</b><small>Sanfte Farben wechseln zwischen Morgen, Tag, Abend und Nacht.</small></div><label class="switch"><input data-key="dynamicSky" type="checkbox"><i></i></label></div>
+          <div class="toggle-row"><div><b>Saisonale Partikel</b><small>Kirschblüten, Sommerlicht, Herbstblätter oder Eiskristalle.</small></div><label class="switch"><input data-key="seasonalEffects" type="checkbox"><i></i></label></div>
+          <div class="range-row"><div><b>Jahreszeit</b><small>Automatisch nach Monat oder manuell auswählen.</small></div><select id="seasonSelect"><option value="auto">Automatisch</option><option value="spring">Frühling</option><option value="summer">Sommer</option><option value="autumn">Herbst</option><option value="winter">Winter</option></select></div>
+          <div class="range-row"><div><b>Parallax-Tiefe</b><small>Wie stark sich nahe und entfernte Partikel unterschiedlich bewegen.</small></div><div class="range"><input id="parallax" data-key="parallax" type="range" min="0" max="100"><output id="parallaxOut">65%</output></div></div>
+          <div class="season-presets">
+            <button type="button" class="season-preset" data-season-preset="spring"><span>🌸</span><b>Spring Garden</b><small>Blüten & Lavendellicht</small></button>
+            <button type="button" class="season-preset" data-season-preset="summer"><span>☀</span><b>Summer Dusk</b><small>Goldene Lichtpunkte</small></button>
+            <button type="button" class="season-preset" data-season-preset="autumn"><span>🍂</span><b>Autumn Glow</b><small>Warme Blätter & Glow</small></button>
+            <button type="button" class="season-preset" data-season-preset="winter"><span>❄</span><b>Winter Cabin</b><small>Frost & Polarlicht</small></button>
+          </div>
+        </div>
         <div class="panel"><div class="panel-head"><div><h3>Performance</h3><p>FPS-Anzeige und reduzierte Partikel für schwächere PCs.</p></div></div>
           <div class="toggle-row"><div><b>FPS-Anzeige</b><small>Bildrate dezent am Overlay-Rand</small></div><label class="switch"><input data-key="showFps" type="checkbox"><i></i></label></div>
           <div class="toggle-row"><div><b>Performance-Modus</b><small>Weniger Partikel und geringere Render-Auflösung</small></div><label class="switch"><input data-key="performanceMode" type="checkbox"><i></i></label></div>
