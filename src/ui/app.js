@@ -3,11 +3,14 @@
 const DEFAULTS = {
   enabled: true, mode: 'snow', theme: 'midnight',
   density: 42, speed: 38, flakeSize: 48, glow: 34, reflection: 46, wind: 22,
-  showGlow: true, showReflections: true, reducedMotion: false, startWithWindows: false
+  showGlow: true, showReflections: true, reducedMotion: false, startWithWindows: false,
+  windowFog: true, aurora: true, stars: true, autoDayNight: false, performanceMode: false, showFps: true
 };
 
 let settings = { ...DEFAULTS };
 let toastTimer = null;
+let selectedDisplay = 'all';
+let savedPresets = {};
 const $ = selector => document.querySelector(selector);
 const $$ = selector => Array.from(document.querySelectorAll(selector));
 
@@ -69,7 +72,8 @@ function paint() {
 }
 
 async function patch(values, message) {
-  settings = await window.cozy.updateSettings(values);
+  const payload = selectedDisplay === 'all' ? values : { _displayId: selectedDisplay, _profile: values };
+  settings = await window.cozy.updateSettings(payload);
   paint();
   if (message) toast(message);
 }
@@ -85,6 +89,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     settings = { ...DEFAULTS, ...(await window.cozy.getSettings()) };
     paint();
+    const [displays, presets] = await Promise.all([window.cozy.getDisplays(), window.cozy.getPresets()]);
+    savedPresets = presets || {};
+    const monitor = $('#monitorSelect');
+    displays.forEach((d, i) => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.label; monitor.appendChild(o); });
+    Object.keys(savedPresets).forEach(name => { const o = document.createElement('option'); o.value = name; o.textContent = name; $('#presetSelect').appendChild(o); });
   } catch (error) {
     console.error(error);
     toast('Einstellungen konnten nicht geladen werden');
@@ -118,6 +127,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
+  $('#monitorSelect').addEventListener('change', async () => { selectedDisplay = $('#monitorSelect').value; const all = await window.cozy.getSettings(); settings = { ...DEFAULTS, ...all, ...(selectedDisplay === 'all' ? {} : (all.displayProfiles?.[selectedDisplay] || {})) }; paint(); });
+  $('#savePreset').addEventListener('click', async () => { const name = $('#presetName').value.trim(); if (!name) return toast('Bitte einen Preset-Namen eingeben'); savedPresets = await window.cozy.savePreset(name, settings); if (!$('#presetSelect').querySelector('option[value="'+CSS.escape(name)+'"]')) { const o=document.createElement('option');o.value=name;o.textContent=name;$('#presetSelect').appendChild(o); } $('#presetSelect').value=name; toast('Preset gespeichert'); });
+  $('#loadPreset').addEventListener('click', async () => { const name=$('#presetSelect').value; if (!name || !savedPresets[name]) return toast('Bitte ein Preset auswählen'); await patch(savedPresets[name], 'Preset geladen'); });
   $('#quickToggle').addEventListener('click', async () => {
     settings.enabled = await window.cozy.toggleOverlay();
     paint();
